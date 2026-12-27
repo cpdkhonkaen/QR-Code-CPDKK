@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
+    <title>จัดการโลโก้ | QR Code CPDKK</title>
+    <link rel="stylesheet" href="manage.css">
+    <script src="logos.js" defer></script>
+    <script src="manage.js" defer></script>
+</head>
+<body>
+    <header><nav>
+        <a href="./" class="brand"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="16" y="2" width="8" height="8" rx="2"/><rect x="2" y="16" width="8" height="8" rx="2"/><path d="M15 15h4v5h5v5M15 23h3M23 14v3"/></svg>QR Code CPDKK</a>
+        <button id="logout" hidden>ออกจากระบบ</button>
+    </nav></header>
+    <main>
+        <form id="login" class="card">
+            <div class="eyebrow">สำหรับผู้ดูแล</div>
+            <h1>จัดการโลโก้แบรนด์</h1>
+            <p>ใช้บัญชีผู้ดูแลคลังโลโก้ใน Supabase Auth</p>
+            <label for="email">อีเมล</label>
+            <input id="email" type="email" autocomplete="username" placeholder="name@example.com" required>
+            <label for="password">รหัสผ่านบัญชีจัดการโลโก้</label>
+            <input id="password" type="password" autocomplete="current-password" required>
+            <button class="primary" type="submit">เข้าสู่ระบบ</button>
+            <details>
+                <summary>เข้าใช้งานครั้งแรก</summary>
+                <p>เจ้าของโปรเจกต์ต้องสร้างบัญชีใน Supabase Auth หนึ่งครั้ง ใช้อีเมลผู้ดูแลที่กำหนดไว้และตั้งรหัสผ่านใหม่สำหรับคลังโลโก้</p>
+                <a href="https://supabase.com/dashboard/project/blrvpiyzdcghrkccrjqm/auth/users" target="_blank" rel="noopener noreferrer">เปิด Users → Add user → Create new user ↗</a>
+            </details>
+            <a href="./">← กลับไปสร้าง QR Code</a>
+        </form>
+        <section id="manager" hidden>
+            <a href="./">← กลับไปสร้าง QR Code</a>
+            <h1>จัดการโลโก้แบรนด์</h1>
+            <div class="layout">
+                <form id="add" class="card">
+                    <h2>เพิ่มโลโก้</h2>
+                    <p id="unsaved" hidden>บันทึกหรือยกเลิกการแก้ไขชื่อและลำดับก่อนเพิ่มหรือลบโลโก้</p>
+                    <label class="picker" for="file">
+                        <img id="preview" alt="ตัวอย่างรูป" hidden>
+                        <span id="choose">＋ เลือกรูปภาพ</span>
+                        <input type="file" id="file" accept="image/png,image/jpeg,image/webp" required>
+                    </label>
+                    <p>JPG, PNG หรือ WebP ไม่เกิน 5 MB<br>รูปที่เพิ่มจะเปิดให้ทุกคนดูได้</p>
+                    <label for="name">ชื่อใต้โลโก้</label>
+                    <input id="name" maxlength="40" placeholder="เช่น สหกรณ์ขอนแก่น" required>
+                    <button class="primary" type="submit">เพิ่มเข้าคลัง</button>
+                </form>
+                <section class="card">
+                    <div class="bar"><h2>โลโก้ในคลัง <span id="count"></span></h2><button id="reload">โหลดใหม่</button></div>
+                    <p>ลากที่จุดด้านซ้ายหรือใช้ลูกศรเพื่อจัดลำดับ แก้ชื่อได้ในช่องข้างรูป</p>
+                    <ol id="list"></ol>
+                    <div class="actions"><button id="reset">ยกเลิกการแก้ไข</button><button class="primary" id="save">บันทึกชื่อและลำดับ</button></div>
+                </section>
+            </div>
+        </section>
+        <div id="message" role="status" aria-live="polite"></div>
+    </main>
+    <dialog id="confirm">
+        <h2>ลบโลโก้ออกจากคลัง?</h2>
+        <img id="deleting" alt="รูปที่จะลบ">
+        <strong id="delete-name"></strong>
+        <p>รูปนี้จะหายจากรายการของทุกคนและกู้คืนจากหน้านี้ไม่ได้ ไฟล์ QR ที่ดาวน์โหลดไว้จะยังใช้ได้</p>
+        <form method="dialog" class="bar"><button value="cancel" autofocus>ยกเลิก</button><button value="remove" class="danger">ลบออกจากคลัง</button></form>
+    </dialog>
+    <template id="row">
+        <li>
+            <span class="handle" aria-hidden="true" title="ลากเพื่อจัดลำดับ">⠿</span>
+            <span class="position"></span>
+            <img alt="">
+            <input type="text" maxlength="40" required>
+            <button data-step="-1" title="เลื่อนขึ้น">↑</button>
+            <button data-step="1" title="เลื่อนลง">↓</button>
+            <button class="remove" title="ลบโลโก้">ลบ</button>
+        </li>
+    </template>
+</body>
+</html>

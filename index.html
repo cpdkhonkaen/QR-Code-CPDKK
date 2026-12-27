@@ -254,7 +254,13 @@
                                 </div>
 
                                 <div id="preset-logos-section" class="flex flex-col gap-1.5">
-                                    <span class="text-xs font-semibold text-gray-500">เลือกโลโก้ที่ใช้บ่อย:</span>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-semibold text-gray-500">เลือกโลโก้ที่ใช้บ่อย:</span>
+                                        <a href="manage.html" target="_blank" rel="noopener" class="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1 py-1">
+                                            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
+                                            จัดการโลโก้
+                                        </a>
+                                    </div>
                                     <div id="preset-logos-container" class="flex flex-wrap gap-2 items-center empty:hidden"></div>
                                     <div id="preset-logos-status" role="status" class="text-xs text-gray-500 empty:hidden">กำลังโหลดโลโก้…</div>
                                 </div>
@@ -425,6 +431,7 @@
 
         <div id="section-settings" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
             <h2 class="text-lg sm:text-xl font-bold theme-text mb-4">ตั้งค่าแอปพลิเคชัน (Admin)</h2>
+            <a class="inline-flex mb-4 font-semibold text-sm text-emerald-700 hover:underline" href="manage.html" target="_blank" rel="noopener">จัดการโลโก้แบรนด์ · เพิ่ม ลบ และจัดลำดับ ↗</a>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 <div class="bg-white/60 p-4 sm:p-5 rounded-2xl border border-white shadow-sm">
                     <h3 class="font-bold text-gray-800 flex items-center gap-2 mb-3 text-sm">
@@ -461,6 +468,7 @@
     </footer>
 
     <!-- โหลด Library หลัก — ไม่ใช้ defer เพราะ Google Apps Script HtmlService ไม่รองรับ -->
+    <script src="logos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
 
@@ -573,31 +581,8 @@
             setLogo(null);
         }
 
-        const storageUrl = 'https://blrvpiyzdcghrkccrjqm.supabase.co/storage/v1/object';
-        const logoBucket = 'qr-brand-logos';
-        const publishableKey = 'sb_publishable_iHtBHISGGxxhlCDbsR7PpA_wbix-Bf5';
-
-        async function listLogoFiles() {
-            const files = [];
-            const limit = 100;
-            for (let offset = 0; ; offset += limit) {
-                const response = await fetch(storageUrl + '/list/' + logoBucket, {
-                    method: 'POST',
-                    headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ prefix: '', limit, offset, sortBy: { column: 'name', order: 'asc' } }),
-                    signal: AbortSignal.timeout(12000)
-                });
-                if (!response.ok) throw new Error('Logo list: ' + response.status);
-                const page = await response.json();
-                files.push(...page.filter(file => file.id && /\.(jpe?g|png|webp)$/i.test(file.name)));
-                if (page.length < limit) break;
-            }
-            return files.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-        }
-
         async function renderLogo(file, button) {
-            const url = storageUrl + '/public/' + logoBucket + '/' + encodeURIComponent(file.name)
-                + '?v=' + encodeURIComponent(file.updated_at || file.id);
+            const url = LogoLibrary.imageUrl(file);
             const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
             if (!response.ok) throw new Error('Logo image: ' + response.status);
             const img = new Image();
@@ -605,23 +590,32 @@
             img.className = 'w-12 h-12 object-contain p-1 bg-white rounded-lg border-2 border-gray-200 transition-all';
             img.src = await readLogo(await response.blob());
             await img.decode();
+            if (uploadedLogo === img.src) button.setAttribute('aria-pressed', 'true');
 
             const label = document.createElement('span');
             label.className = 'text-[9px] text-gray-500 font-medium max-w-20 truncate';
-            label.textContent = file.name.replace(/\.[^.]+$/, '').replace(/^\d+[-_ ]+/, '').replace(/_/g, ' ');
+            label.textContent = file.label;
             button.title = label.textContent;
             button.append(img, label);
             button.onclick = () => setLogo(img.src, button);
             button.disabled = false;
         }
 
+        let catalogRead = 0;
+        if ('BroadcastChannel' in window) {
+            const updates = new BroadcastChannel('qr-brand-logos');
+            updates.onmessage = () => loadPresetLogos();
+        }
+
         async function loadPresetLogos() {
+            const currentRead = ++catalogRead;
             const container = document.getElementById('preset-logos-container');
             const status = document.getElementById('preset-logos-status');
             container.replaceChildren();
             status.textContent = 'กำลังโหลดโลโก้…';
             try {
-                const files = await listLogoFiles();
+                const { files } = await LogoLibrary.load();
+                if (catalogRead !== currentRead) return;
                 if (!files.length) {
                     status.textContent = 'ยังไม่มีโลโก้ในคลัง';
                     return;
@@ -635,11 +629,13 @@
                     container.appendChild(button);
                     return renderLogo(file, button);
                 }));
+                if (catalogRead !== currentRead) return;
                 status.textContent = '';
                 if (results.every(result => result.status === 'fulfilled')) return;
                 status.textContent = results.some(result => result.status === 'fulfilled')
                     ? 'โหลดโลโก้ได้บางส่วน ' : 'โหลดรูปโลโก้ไม่ได้ ';
             } catch {
+                if (catalogRead !== currentRead) return;
                 status.textContent = 'โหลดรายการโลโก้ไม่ได้ ';
             }
             const retry = document.createElement('button');

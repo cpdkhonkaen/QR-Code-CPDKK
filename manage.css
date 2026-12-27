@@ -1,0 +1,75 @@
+* { box-sizing:border-box }
+[hidden], #message:empty { display:none !important }
+:root { font:15px/1.6 "Leelawadee UI",Tahoma,sans-serif; color:#24384b; background:#f3f8f6; --green:#047857; --line:#d9e5e2 }
+body, h1, h2, ol { margin:0 }
+header { border-bottom:1px solid var(--line); background:white }
+nav, main { width:min(1040px,94%); margin:auto }
+nav, .brand, .bar, .actions, li { display:flex; align-items:center; gap:10px }
+nav, .bar { justify-content:space-between }
+nav { min-height:64px }
+a { text-decoration:none; color:var(--green); font-weight:600 }
+a:hover { text-decoration:underline }
+.brand { font:700 19px Arial,sans-serif; letter-spacing:-.3px }
+main { padding:28px 0 84px }
+h1 { font-size:clamp(24px,4vw,30px); margin:10px 0 18px }
+h2 { font-size:19px }
+p { color:#596c7b; font-size:14px; margin:8px 0 16px }
+.card, dialog { border:1px solid var(--line); border-radius:20px; background:white; padding:24px; box-shadow:0 6px 24px #16382a08 }
+#login, dialog { width:min(428px,100%); padding:clamp(22px,4vw,36px) }
+#login { margin:clamp(16px,8vh,88px) auto }
+.eyebrow, #count { color:var(--green); background:#e6f8ef; border-radius:22px; font-size:13px; display:inline-block; padding:3px 12px; font-weight:bold }
+#login h1 { margin:12px 0 0 }
+#login a { display:block; text-align:center; margin-top:20px; font-size:14px }
+details { margin-top:18px; font-size:14px; color:#536578 }
+summary { cursor:pointer; text-align:center }
+label { display:block; margin:16px 0 6px; font-weight:600; font-size:14px }
+button, input { font:inherit; color:inherit; background:white; border-radius:10px; border:1px solid #cfdcd9; min-height:42px; padding:7px 11px }
+input { width:100%; min-width:0 }
+button { cursor:pointer; font-size:14px; font-weight:600; white-space:nowrap }
+button:enabled:hover { border-color:var(--green); background:#f0faf6 }
+button:disabled { opacity:.46; cursor:default }
+:focus-visible, .picker:focus-within { outline:3px solid #34d399; outline-offset:2px }
+.primary, .danger { background:var(--green); border-color:transparent; color:white }
+.primary:enabled:hover { background:#066448 }
+form.card .primary { width:100%; margin-top:20px; min-height:46px }
+.layout { display:grid; grid-template-columns:290px minmax(0,1fr); gap:20px; align-items:start }
+#add { position:sticky; top:16px }
+.picker { position:relative; display:grid; gap:6px; min-height:130px; place-content:center; justify-items:center; border:2px dashed #a8d6c3; border-radius:14px; background:#f6fcf9; color:var(--green); cursor:pointer }
+.picker input { position:absolute; inset:0; height:100%; opacity:0; cursor:pointer }
+.picker:hover { border-color:var(--green) }
+img { width:42px; height:42px; object-fit:contain }
+#preview, #deleting { width:76px; height:76px }
+ol { padding:0 }
+ol:empty::before { content:"ยังไม่มีโลโก้ในคลัง"; color:#607485 }
+li { border-top:1px solid #e7efec; padding:10px 0; gap:8px }
+li input { flex:1 }
+li button { min-width:38px; font-size:18px; padding:4px 9px }
+li .remove { color:#b32935; border-color:#f7dcde; font-size:14px }
+li .remove:enabled:hover { border-color:#d66363; background:#fff2f2 }
+.position { min-width:22px; text-align:center; color:#64748b; font-variant-numeric:tabular-nums }
+.handle { touch-action:none; user-select:none; font-size:25px; line-height:42px; padding:0 5px; cursor:grab; color:#779183 }
+.dragging { background:#e4f9f1; outline:2px solid #059669; border-radius:10px }
+.actions { position:sticky; bottom:0; padding:16px 0; justify-content:flex-end; background:white; border-top:1px solid var(--line) }
+#message { position:fixed; z-index:2; pointer-events:none; top:12px; left:50%; transform:translateX(-50%); padding:12px 18px; background:#075f49; color:white; border-radius:12px; width:max-content; max-width:94%; box-shadow:0 5px 20px #121b1930 }
+#message.error, .danger, .danger:enabled:hover { background:#ac2438 }
+dialog { color:inherit; text-align:center; max-width:94vw }
+dialog::backdrop { background:#102d3d70 }
+dialog img { display:block; margin:18px auto 10px }
+dialog strong { overflow-wrap:anywhere }
+@media(max-width:820px) {
+    .layout { grid-template-columns:1fr }
+    #add { position:static }
+    .picker { min-height:98px }
+    .card { padding:16px }
+}
+@media(max-width:520px) {
+    #manager .card { padding:12px }
+    li { gap:4px }
+    li button { min-width:31px; padding:4px }
+    li img { width:32px; height:32px }
+    .handle { padding:0 2px; font-size:20px }
+    .position { min-width:17px; font-size:12px }
+    input { padding:6px; font-size:16px }
+    .actions { gap:6px; justify-content:space-between }
+    .actions button { font-size:13px; padding:7px }
+}

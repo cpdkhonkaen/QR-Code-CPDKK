@@ -1,0 +1,277 @@
+'use strict';
+
+const el = id => document.getElementById(id);
+const { request, bucket, objects, catalog, imageUrl } = LogoLibrary;
+let token, revision, files = [], original = [], pending = false, timer, drag;
+const copy = data => data.map(file => ({ ...file }));
+const changed = () => files.some((file, i) =>
+    file.name !== original[i]?.name || file.label !== original[i]?.label) || files.length !== original.length;
+
+function notify(text, error = false) {
+    clearTimeout(timer);
+    el('message').textContent = text;
+    el('message').classList.toggle('error', error);
+    timer = setTimeout(() => el('message').textContent = '', error ? 7000 : 3000);
+}
+
+function controls() {
+    const dirty = changed();
+    el('reset').disabled = !dirty;
+    el('unsaved').hidden = !dirty;
+    el('save').disabled = !dirty;
+    el('add').querySelector('button').disabled = !revision || dirty;
+    for (const button of document.querySelectorAll('.remove')) button.disabled = dirty;
+}
+
+function clearUpload() {
+    if (el('preview').src) URL.revokeObjectURL(el('preview').src);
+    el('preview').removeAttribute('src');
+    el('preview').hidden = true;
+    el('choose').textContent = '＋ เลือกรูปภาพ';
+    el('add').reset();
+}
+
+async function signOut() {
+    const old = token;
+    token = revision = null;
+    files = original = [];
+    el('list').replaceChildren();
+    clearUpload();
+    el('manager').hidden = el('logout').hidden = true;
+    el('login').hidden = false;
+    el('password').value = '';
+    if (old) await request('/auth/v1/logout?scope=local', { method:'POST', token:old }).catch(() => {});
+}
+
+async function run(action) {
+    if (pending) return;
+    pending = true;
+    el('login').inert = el('manager').inert = el('logout').disabled = true;
+    notify('กำลังดำเนินการ…');
+    try {
+        await action();
+    } catch (error) {
+        if (error.status === 401) {
+            await signOut();
+            notify('เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง', true);
+        } else {
+            notify(error.detail || 'ทำรายการไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วโหลดรายการใหม่', true);
+        }
+    } finally {
+        el('login').inert = el('manager').inert = el('logout').disabled = pending = false;
+        controls();
+    }
+}
+
+function fail(detail) { throw Object.assign(new Error(detail), { detail }); }
+
+async function refresh() {
+    const data = await LogoLibrary.load(true);
+    files = data.files;
+    revision = data.revision;
+    original = copy(files);
+    render();
+}
+
+el('login').onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+        let session;
+        try {
+            session = await request('/auth/v1/token?grant_type=password', {
+                method:'POST', body:{ email:el('email').value.trim(), password:el('password').value }
+            });
+        } catch (error) {
+            if ([400,401,422].includes(error.status)) fail('อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือยังไม่ได้ยืนยันอีเมล');
+            if (error.status === 429) fail('เข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่');
+            throw error;
+        } finally {
+            el('password').value = '';
+        }
+        token = session.access_token;
+        try {
+            const allowed = await request('/rest/v1/rpc/can_manage_qr_logos', { method:'POST', token, body:{} });
+            if (allowed !== true) fail('บัญชีนี้ไม่มีสิทธิ์จัดการโลโก้');
+            await refresh();
+        } catch (error) {
+            await signOut();
+            throw error;
+        }
+        el('login').hidden = true;
+        el('manager').hidden = el('logout').hidden = false;
+        notify('เข้าสู่ระบบแล้ว');
+    });
+};
+
+const canDiscard = () => !changed() || confirm('ทิ้งชื่อและลำดับที่ยังไม่ได้บันทึกหรือไม่?');
+el('logout').onclick = () => {
+    if (canDiscard()) run(async () => { await signOut(); notify('ออกจากระบบแล้ว'); });
+};
+el('reload').onclick = () => {
+    if (canDiscard()) run(async () => { await refresh(); notify('โหลดรายการล่าสุดแล้ว'); });
+};
+window.addEventListener('beforeunload', event => {
+    if (changed() || pending) { event.preventDefault(); event.returnValue = true; }
+});
+el('reset').onclick = () => { files = copy(original); render(); };
+
+function move(from, to) {
+    const [file] = files.splice(from, 1);
+    files.splice(to, 0, file);
+}
+
+function render() {
+    const list = el('list');
+    list.replaceChildren();
+    el('count').textContent = files.length;
+    files.forEach((file, index) => {
+        const li = el('row').content.firstElementChild.cloneNode(true);
+        li.querySelector('img').src = imageUrl(file);
+        li.querySelector('.position').textContent = index + 1;
+        const name = li.querySelector('input');
+        name.value = file.label;
+        name.setAttribute('aria-label', 'ชื่อโลโก้ลำดับที่ ' + (index + 1));
+        name.oninput = () => { file.label = name.value; controls(); };
+        for (const button of li.querySelectorAll('[data-step]')) {
+            const to = index + Number(button.dataset.step);
+            button.disabled = to < 0 || to >= files.length;
+            button.setAttribute('aria-label', button.title + ' ลำดับที่ ' + (index + 1));
+            button.onclick = () => {
+                move(index, to);
+                render();
+                const row = list.children[to];
+                const next = row.querySelector('[data-step="' + button.dataset.step + '"]');
+                (next.disabled ? row.querySelector('input') : next).focus({ preventScroll:true });
+                row.scrollIntoView({ block:'center' });
+            };
+        }
+        li.querySelector('.remove').onclick = () => confirmDelete(file);
+        li.querySelector('.handle').onpointerdown = event => {
+            if (event.button !== 0 || drag) return;
+            event.preventDefault();
+            el('list').setPointerCapture(event.pointerId);
+            drag = { li, index, to:index, pointer:event.pointerId };
+            li.classList.add('dragging');
+        };
+        list.append(li);
+    });
+    controls();
+}
+
+el('list').onpointermove = event => {
+    if (!drag || event.pointerId !== drag.pointer) return;
+    if (event.clientY < 65) window.scrollBy(0, -18);
+    if (event.clientY > innerHeight - 92) window.scrollBy(0, 18);
+    const list = el('list');
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('li');
+    if (!row || row === drag.li || row.parentNode !== list) return;
+    const to = Array.from(list.children).indexOf(row);
+    list.insertBefore(drag.li, to > drag.to ? row.nextSibling : row);
+    drag.to = to;
+    Array.from(list.children).forEach((li, i) => li.querySelector('.position').textContent = i + 1);
+};
+window.addEventListener('pointerup', event => {
+    if (!drag || event.pointerId !== drag.pointer) return;
+    move(drag.index, drag.to);
+    drag = null;
+    render();
+});
+window.addEventListener('pointercancel', () => { if (drag) { drag = null; render(); } });
+
+function validNames() {
+    return files.every(file => file.label.trim() && file.label.trim().length <= 40);
+}
+
+async function save() {
+    const items = files.map(file => ({ name:file.name, label:file.label.trim() }));
+    const next = crypto.randomUUID();
+    const rows = await request(catalog + '&revision=eq.' + revision + '&select=revision', {
+        method:'PATCH', token, headers:{ Prefer:'return=representation' },
+        body:{ revision:next, items }
+    });
+    if (rows[0]?.revision !== next) fail('รายการมีการเปลี่ยนแปลงจากที่อื่น กรุณาโหลดใหม่ก่อนแก้ไข');
+    revision = next;
+    files.forEach((file, i) => file.label = items[i].label);
+    original = copy(files);
+    render();
+    if ('BroadcastChannel' in window) {
+        const channel = new BroadcastChannel('qr-brand-logos');
+        channel.postMessage('updated');
+        channel.close();
+    }
+}
+
+el('save').onclick = () => run(async () => {
+    if (!validNames()) fail('กรุณาใส่ชื่อทุกโลโก้ ความยาวไม่เกิน 40 ตัวอักษร');
+    await save();
+    notify('บันทึกชื่อและลำดับแล้ว');
+});
+
+const extensions = { 'image/png':'png', 'image/jpeg':'jpg', 'image/webp':'webp' };
+el('file').onchange = () => {
+    const file = el('file').files[0];
+    if (!file) return clearUpload();
+    if (!extensions[file.type] || file.size > 5 * 1024 * 1024) {
+        clearUpload();
+        return notify('เลือกรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 5 MB', true);
+    }
+    const preview = el('preview');
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    el('choose').textContent = 'เปลี่ยนรูป';
+    el('name').value = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').slice(0, 40);
+};
+
+async function checkRevision() {
+    const [row] = await request(catalog + '&select=revision');
+    if (revision !== row?.revision) fail('รายการเปลี่ยนไปแล้ว กรุณาโหลดใหม่ก่อนทำรายการ');
+}
+
+el('add').onsubmit = event => {
+    event.preventDefault();
+    if (changed() || !revision) return;
+    run(async () => {
+        const file = el('file').files[0];
+        const label = el('name').value.trim();
+        if (!label) fail('กรุณาใส่ชื่อโลโก้');
+        try { await el('preview').decode(); }
+        catch { fail('เปิดรูปนี้ไม่ได้ กรุณาเลือกไฟล์ภาพใหม่'); }
+        await checkRevision();
+        const slug = label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Logo';
+        const name = Date.now() + '-' + slug + '.' + extensions[file.type];
+        const result = await request(objects + '/' + bucket + '/' + name, {
+            method:'POST', token, body:file, headers:{ 'x-upsert':'false' }
+        });
+        files.push({ name, label, id:result.Id || name });
+        clearUpload();
+        render();
+        try { await save(); }
+        catch { fail('อัปโหลดรูปแล้ว แต่ยังบันทึกชื่อไม่ได้ กรุณาลองบันทึกอีกครั้งหรือโหลดใหม่'); }
+        notify('เพิ่มโลโก้แล้ว');
+    });
+};
+
+function confirmDelete(file) {
+    if (changed()) return;
+    const dialog = el('confirm');
+    el('deleting').src = imageUrl(file);
+    el('delete-name').textContent = file.label;
+    dialog.returnValue = 'cancel';
+    dialog.onclose = () => {
+        if (dialog.returnValue !== 'remove') return;
+        run(async () => {
+            await checkRevision();
+            const deleted = await request(objects + '/' + bucket, {
+                method:'DELETE', token, body:{ prefixes:[file.name] }
+            });
+            if (!deleted.some(row => row.name === file.name)) fail('ไม่พบไฟล์ที่ลบ กรุณาโหลดรายการใหม่');
+            files = files.filter(item => item !== file);
+            render();
+            try { await save(); }
+            catch { fail('ลบรูปแล้ว แต่ยังบันทึกลำดับไม่ได้ กรุณาโหลดใหม่'); }
+            notify('ลบโลโก้แล้ว');
+        });
+    };
+    dialog.showModal();
+}
