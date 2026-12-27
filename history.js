@@ -186,9 +186,13 @@ const QrHistory = (() => {
 
     function render(row) {
         const block = document.createElement('tr');
-        const name = block.insertCell();
-        name.className = 'font-semibold';
-        name.textContent = name.title = row.title;
+        const name = document.createElement('button');
+        name.className = 'history-name';
+        name.textContent = row.title;
+        name.title = row.title + ' • แตะเพื่อขยายหรือย่อชื่อ';
+        name.setAttribute('aria-expanded', 'false');
+        name.onclick = () => name.setAttribute('aria-expanded', String(name.getAttribute('aria-expanded') !== 'true'));
+        block.insertCell().append(name);
         const destination = block.insertCell();
         destination.textContent = '—';
         block.insertCell().textContent = kinds[row.kind] + ' · ' + row.format.toUpperCase();

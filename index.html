@@ -44,6 +44,9 @@
         .tab-content { display: none; opacity: 0; transition: opacity 0.3s; }
         .tab-content.active { display: flex; opacity: 1; }
         #section-stats.active, #section-settings.active, #section-mine.active { display: block; opacity: 1; }
+        body:has(#section-mine.active) > .max-w-7xl,
+        body:has(#section-mine.active) > nav > .max-w-7xl { max-width:none; padding-inline:clamp(8px,1.25vw,24px) }
+        #section-mine { padding:clamp(12px,1.5vw,24px) }
         .history-scroll { overflow-x:auto; margin-top:12px; border:1px solid #dce8e4; border-radius:12px; background:white }
         .history-scroll:has(#my-list:empty) { display:none }
         .history-table { width:100%; min-width:900px; table-layout:fixed; white-space:nowrap; text-align:left; font-size:14px }
@@ -51,7 +54,10 @@
         .history-table thead { background:#ecf7f2; color:#25644f; line-height:24px }
         .history-table tbody tr { border-top:1px solid #e5edea }
         .history-table tbody tr:hover { background:#f6fbf9 }
-        .history-table th:first-child { width:18% }
+        .history-table th:first-child { width:calc(50% - 247px) }
+        .history-table button.history-name { display:block; max-width:100%; padding:4px 0; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+        .history-table button.history-name[aria-expanded="true"] { white-space:normal; overflow-wrap:anywhere }
+        .history-table button.history-name:hover { color:#047857; text-decoration:underline; background:transparent }
         .history-table th:nth-child(3) { width:130px }
         .history-table th:nth-child(4) { width:178px }
         .history-table th:last-child { width:186px; text-align:center }
@@ -431,7 +437,7 @@
             <div class="history-scroll" tabindex="0" role="region" aria-label="ประวัติ QR เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์">
                 <table class="history-table" aria-label="ประวัติการสร้าง QR ของฉัน">
                     <thead><tr>
-                        <th scope="col">ชื่อ QR</th>
+                        <th scope="col">ชื่องาน / QR</th>
                         <th scope="col">URL ปลายทาง</th>
                         <th scope="col">ประเภท / ไฟล์</th>
                         <th scope="col">วันที่สร้าง</th>
@@ -1294,6 +1300,6 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="history.js?v=6"></script>
+    <script src="history.js?v=7"></script>
 </body>
 </html>
