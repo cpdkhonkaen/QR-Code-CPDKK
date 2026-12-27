@@ -19,6 +19,7 @@ const QrHistory = (() => {
         user = account;
         sequence++;
         clearTimeout(timer);
+        if (observer) observer.disconnect();
         list.replaceChildren();
         search.value = byId('my-title').value = result.textContent = status.textContent = '';
         byId('my-save').checked = true;
@@ -34,11 +35,13 @@ const QrHistory = (() => {
         location.reload();
     };
 
-    function snapshot(format) {
+    function snapshot(format, payload) {
         result.textContent = '';
         if (!user || !byId('my-save').checked) return null;
         const title = byId('my-title').value.trim() || 'QR ' + kinds[currentType];
-        return {account:user, data:{title, kind:currentType, format, member_id:user.id}};
+        const data = {title, kind:currentType, format, member_id:user.id};
+        if (currentType === 'url' && payload) data.destination_url = payload;
+        return {account:user, data};
     }
 
     function file(url, ext) {
@@ -105,10 +108,86 @@ const QrHistory = (() => {
         }
     }
 
+    function showUrl(container, url) {
+        const text = document.createElement('span');
+        text.className = 'block break-all select-all text-sm text-slate-700';
+        text.dir = 'ltr';
+        text.textContent = url;
+        const copy = document.createElement('button');
+        copy.className = 'mt-1 text-sm font-semibold text-emerald-700 hover:underline';
+        copy.textContent = 'คัดลอก URL';
+        copy.setAttribute('aria-live', 'polite');
+        copy.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(url);
+                copy.textContent = 'คัดลอกแล้ว ✓';
+            } catch {
+                const range = document.createRange();
+                range.selectNodeContents(text);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                copy.textContent = 'เลือก URL แล้ว กรุณากดคัดลอก';
+            }
+            setTimeout(() => { copy.textContent = 'คัดลอก URL'; }, 2500);
+        };
+        container.replaceChildren(text, copy);
+    }
+
+    // Older entries contain only the image. Decode locally, one visible QR at a time.
+    let decoder, queue = Promise.resolve();
+    function loadDecoder() {
+        if (!decoder) decoder = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+            script.integrity = 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';
+            script.crossOrigin = 'anonymous';
+            script.onload = () => resolve(window.jsQR);
+            script.onerror = () => { decoder = null; reject(new Error()); };
+            document.head.append(script);
+        });
+        return decoder;
+    }
+
+    async function readOldUrl(container, row, account) {
+        if (!container.isConnected || account !== user) return;
+        try {
+            const [[item], decode] = await Promise.all([
+                api(account, history + 'image_data&id=eq.' + row.id), loadDecoder()
+            ]);
+            if (!item?.image_data.startsWith('data:image/png;base64,')) throw new Error();
+            const img = new Image();
+            img.src = item.image_data;
+            await img.decode();
+            if (!container.isConnected || account !== user) return;
+            const canvas = document.createElement('canvas');
+            const size = Math.min(1000, img.naturalWidth);
+            const edge = Math.round(size * 0.05);
+            const side = canvas.width = canvas.height = size + 2 * edge;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0,0,side,side);
+            ctx.drawImage(img,0,0,img.naturalWidth,img.naturalWidth,edge,edge,size,size);
+            const qr = decode(ctx.getImageData(0,0,side,side).data,side,side);
+            if (!qr?.data) throw new Error();
+            showUrl(container, qr.data);
+        } catch {
+            container.textContent = 'อ่าน URL จากภาพไม่ได้ ลองเปิดภาพแล้วสแกนอีกครั้ง';
+        }
+    }
+
+    const observer = typeof IntersectionObserver === 'function' && new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            observer.unobserve(entry.target);
+            entry.target.readUrl();
+        }
+    });
+
     function render(row) {
         const block = document.createElement('div');
         block.className = 'flex flex-wrap gap-3 items-center py-4';
-        block.innerHTML = '<div class="flex-1 min-w-0 break-words"><strong></strong><p class="text-xs text-slate-500"></p></div>' +
+        block.innerHTML = '<div class="w-full sm:flex-1 min-w-0 break-words"><strong></strong><p class="text-xs text-slate-500"></p></div>' +
             '<button class="text-sm text-emerald-700 border rounded-lg p-2">ดู / ดาวน์โหลด</button><button class="text-sm text-red-600 p-2">ลบ</button>';
         block.querySelector('strong').textContent = row.title;
         block.querySelector('p').textContent = [kinds[row.kind], row.format.toUpperCase(),
@@ -116,12 +195,26 @@ const QrHistory = (() => {
         block.querySelector('button').onclick = () => action(row, false);
         block.lastChild.onclick = () => action(row, true);
         list.append(block);
+        if (row.kind === 'url') {
+            const box = document.createElement('div');
+            box.className = 'mt-2 text-xs text-slate-500';
+            block.firstChild.append(box);
+            if (row.destination_url) return showUrl(box, row.destination_url);
+            box.textContent = 'กำลังอ่าน URL จากภาพ…';
+            const account = user;
+            box.readUrl = () => { queue = queue.then(() => readOldUrl(box, row, account)); };
+            if (observer) observer.observe(box);
+            else box.readUrl();
+        }
     }
 
     async function load(append = false) {
         if (!user) return;
         const id = ++sequence;
-        if (!append) list.replaceChildren();
+        if (!append) {
+            if (observer) observer.disconnect();
+            list.replaceChildren();
+        }
         more.hidden = true;
         status.textContent = 'กำลังโหลด…';
         const query = search.value.trim();
@@ -132,7 +225,7 @@ const QrHistory = (() => {
                 setUser(null);
                 return Swal.fire('รหัสใช้ไม่ได้แล้ว กรุณาติดต่อผู้ดูแล');
             }
-            const rows = await api(user, history + 'id,title,kind,format,created_at&order=created_at.desc,id.desc&limit=21&offset=' +
+            const rows = await api(user, history + 'id,title,kind,format,created_at,destination_url&order=created_at.desc,id.desc&limit=21&offset=' +
                 list.childElementCount + (query ? '&title=ilike.*' + encodeURIComponent(query) + '*' : ''));
             if (id !== sequence) return;
             rows.slice(0,20).forEach(render);

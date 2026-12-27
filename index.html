@@ -117,7 +117,7 @@
                         <label class="block mt-2">ชื่อ QR สำหรับเก็บประวัติ (ไม่บังคับ)
                             <input id="my-title" type="text" maxlength="100" placeholder="เช่น เอกสารประชุมเดือนนี้" class="mt-1 w-full p-2 rounded-lg border">
                         </label>
-                        <label class="flex items-start gap-2 mt-2 text-xs"><input type="checkbox" id="my-save" checked>เก็บภาพ PNG ในประวัติส่วนตัวเมื่อดาวน์โหลด ข้อมูลในภาพสแกนอ่านได้</label>
+                        <label class="flex items-start gap-2 mt-2 text-xs"><input type="checkbox" id="my-save" checked>เก็บภาพ PNG และ URL ของ QR เว็บไซต์ในประวัติส่วนตัวเมื่อดาวน์โหลด ข้อมูลในภาพสแกนอ่านได้</label>
                         <p id="my-result" role="status" class="mt-1 text-emerald-800"></p>
                     </div>
                     <div id="work-group-section" class="mb-4 relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3" style="display:none">
@@ -958,7 +958,7 @@
         function generateAndDownloadQR(ext) {
             var dataToLog = getQRData();
             if (!dataToLog) return Swal.fire('กรุณากรอกข้อมูลก่อนดาวน์โหลด');
-            var entry = typeof QrHistory === 'undefined' ? null : QrHistory.snapshot(ext);
+            var entry = typeof QrHistory === 'undefined' ? null : QrHistory.snapshot(ext, dataToLog);
             if (entry && currentType === 'wifi' && !confirm('ภาพนี้มีข้อมูลเข้าใช้ Wi-Fi ต้องการเก็บในประวัติด้วยไหม? กดยกเลิกเพื่อดาวน์โหลดอย่างเดียว')) entry = null;
 
             var qrColorDark = document.getElementById('qrColorDark').value;
@@ -1264,6 +1264,6 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="history.js?v=4"></script>
+    <script src="history.js?v=5"></script>
 </body>
 </html>
