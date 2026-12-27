@@ -38,9 +38,17 @@ const QrHistory = (() => {
             inputAttributes:{autocomplete:'off'}, confirmButtonText:'เข้าสู่ระบบ',
             showCancelButton:true, cancelButtonText:'ยกเลิก', showLoaderOnConfirm:true,
             preConfirm:async value => {
-                const code = value.trim();
-                if (/^QR-[A-Za-z0-9_-]{32}$/.test(code)) {
+                let code = value.trim();
+                const short = /^[0-9]{5,12}$/.test(code);
+                if (short || /^QR-[A-Za-z0-9_-]{32}$/.test(code)) {
                     try {
+                        if (short) {
+                            code = await LogoLibrary.request('/rest/v1/rpc/qr_member_login', {
+                                method:'POST', body:{pin:code}
+                            });
+                            if (code === 'wait') return Swal.showValidationMessage('ลองผิดหลายครั้ง กรุณารอ 1 นาที');
+                            if (!code || code === 'invalid') return Swal.showValidationMessage('รหัสไม่ถูกต้องหรือบัญชีถูกระงับ');
+                        }
                         const [row] = await api({code}, members);
                         if (row) return {...row, code};
                     } catch {

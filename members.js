@@ -22,6 +22,8 @@ const Members = (() => {
         input.value = edit ? name || '' : '';
         input.readOnly = false;
         input.hidden = !edit;
+        el('code-options').hidden = !!row && action !== 'ออกรหัสใหม่';
+        el('code-size').value = '5';
         el('member-close').textContent = 'ยกเลิก';
         const ok = el('member-ok');
         ok.textContent = edit ? 'บันทึก' : 'ยืนยัน';
@@ -37,6 +39,7 @@ const Members = (() => {
     }
 
     function reveal(code, name) {
+        el('code-options').hidden = true;
         el('member-heading').textContent = 'รหัสเข้าใช้ของ ' + name;
         el('member-help').textContent = 'แสดงครั้งนี้เท่านั้น ส่งให้เจ้าของบัญชีเป็นการส่วนตัว ผู้ที่มีรหัสนี้สามารถเปิดประวัติได้';
         input.hidden = false;
@@ -55,17 +58,34 @@ const Members = (() => {
         dialog.showModal();
     }
 
-    async function save(row, body, issue) {
+    function randomCode(size) {
+        let value = '';
+        while (value.length < size) {
+            for (const n of crypto.getRandomValues(new Uint8Array(size))) {
+                if (n < 250) value += String(n % 10);
+                if (value.length === size) break;
+            }
+        }
+        return value;
+    }
+
+    async function save(row, body, issue, retries = 4) {
         let code;
         if (issue) {
-            code = 'QR-' + btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
-                .replaceAll('+','-').replaceAll('/','_');
+            const size = Number(el('code-size').value);
+            if (!Number.isInteger(size) || size < 5 || size > 12) fail('กรุณาเลือกความยาวรหัส 5–12 ตัว');
+            code = randomCode(size);
             const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
             body.key_hash = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
         }
-        const [saved] = await request(api + (row ? '&id=eq.' + row.id : ''), {
+        const response = await request(api + (row ? '&id=eq.' + row.id : ''), {
             token, body, method:row ? 'PATCH' : 'POST', headers:{Prefer:'return=representation'}
+        }).catch(error => {
+            if (error.status === 409 && issue && retries) return null;
+            throw error;
         });
+        if (!response) return save(row, body, issue, retries - 1);
+        const [saved] = response;
         if (!saved) fail('ไม่พบผู้ใช้ กรุณาโหลดใหม่');
         if (row) Object.assign(row, saved);
         else rows.unshift(saved);
