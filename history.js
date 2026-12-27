@@ -110,11 +110,10 @@ const QrHistory = (() => {
 
     function showUrl(container, url) {
         const text = document.createElement('span');
-        text.className = 'block break-all select-all text-sm text-slate-700';
+        text.title = url;
         text.dir = 'ltr';
         text.textContent = url;
         const copy = document.createElement('button');
-        copy.className = 'mt-1 text-sm font-semibold text-emerald-700 hover:underline';
         copy.textContent = 'คัดลอก URL';
         copy.setAttribute('aria-live', 'polite');
         copy.onclick = async () => {
@@ -127,7 +126,7 @@ const QrHistory = (() => {
                 const selection = window.getSelection();
                 selection.removeAllRanges();
                 selection.addRange(range);
-                copy.textContent = 'เลือก URL แล้ว กรุณากดคัดลอก';
+                copy.textContent = 'เลือก URL แล้ว';
             }
             setTimeout(() => { copy.textContent = 'คัดลอก URL'; }, 2500);
         };
@@ -172,7 +171,8 @@ const QrHistory = (() => {
             if (!qr?.data) throw new Error();
             showUrl(container, qr.data);
         } catch {
-            container.textContent = 'อ่าน URL จากภาพไม่ได้ ลองเปิดภาพแล้วสแกนอีกครั้ง';
+            container.textContent = 'อ่าน URL จากภาพไม่ได้';
+            container.title = 'ลองเปิดภาพแล้วสแกนอีกครั้ง';
         }
     }
 
@@ -185,20 +185,23 @@ const QrHistory = (() => {
     });
 
     function render(row) {
-        const block = document.createElement('div');
-        block.className = 'flex flex-wrap gap-3 items-center py-4';
-        block.innerHTML = '<div class="w-full sm:flex-1 min-w-0 break-words"><strong></strong><p class="text-xs text-slate-500"></p></div>' +
-            '<button class="text-sm text-emerald-700 border rounded-lg p-2">ดู / ดาวน์โหลด</button><button class="text-sm text-red-600 p-2">ลบ</button>';
-        block.querySelector('strong').textContent = row.title;
-        block.querySelector('p').textContent = [kinds[row.kind], row.format.toUpperCase(),
-            new Date(row.created_at).toLocaleString('th-TH')].join(' · ');
-        block.querySelector('button').onclick = () => action(row, false);
-        block.lastChild.onclick = () => action(row, true);
+        const block = document.createElement('tr');
+        const name = block.insertCell();
+        name.className = 'font-semibold';
+        name.textContent = name.title = row.title;
+        const destination = block.insertCell();
+        destination.textContent = '—';
+        block.insertCell().textContent = kinds[row.kind] + ' · ' + row.format.toUpperCase();
+        block.insertCell().textContent = new Date(row.created_at).toLocaleString('th-TH');
+        const actions = block.insertCell();
+        actions.innerHTML = '<button class="border">ดู / ดาวน์โหลด</button><button class="history-delete">ลบ</button>';
+        actions.firstChild.onclick = () => action(row, false);
+        actions.lastChild.onclick = () => action(row, true);
         list.append(block);
         if (row.kind === 'url') {
             const box = document.createElement('div');
-            box.className = 'mt-2 text-xs text-slate-500';
-            block.firstChild.append(box);
+            box.className = 'history-url';
+            destination.replaceChildren(box);
             if (row.destination_url) return showUrl(box, row.destination_url);
             box.textContent = 'กำลังอ่าน URL จากภาพ…';
             const account = user;

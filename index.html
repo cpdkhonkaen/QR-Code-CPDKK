@@ -44,6 +44,25 @@
         .tab-content { display: none; opacity: 0; transition: opacity 0.3s; }
         .tab-content.active { display: flex; opacity: 1; }
         #section-stats.active, #section-settings.active, #section-mine.active { display: block; opacity: 1; }
+        .history-scroll { overflow-x:auto; margin-top:12px; border:1px solid #dce8e4; border-radius:12px; background:white }
+        .history-scroll:has(#my-list:empty) { display:none }
+        .history-table { width:100%; min-width:900px; table-layout:fixed; white-space:nowrap; text-align:left; font-size:14px }
+        .history-table th, .history-table td { padding:7px 12px; vertical-align:middle; overflow:hidden; text-overflow:ellipsis }
+        .history-table thead { background:#ecf7f2; color:#25644f; line-height:24px }
+        .history-table tbody tr { border-top:1px solid #e5edea }
+        .history-table tbody tr:hover { background:#f6fbf9 }
+        .history-table th:first-child { width:18% }
+        .history-table th:nth-child(3) { width:130px }
+        .history-table th:nth-child(4) { width:178px }
+        .history-table th:last-child { width:186px; text-align:center }
+        .history-table td:last-child { padding-inline:6px; text-align:center }
+        .history-table button { padding:5px 8px; font-weight:600; color:#047857; border-radius:8px }
+        .history-table button:hover { background:#e6f6ef }
+        .history-table .history-delete { color:#be123c; margin-left:6px }
+        .history-table .history-delete:hover { background:#fff1f2 }
+        .history-url { display:flex; align-items:center; gap:8px; color:#64748b; overflow:hidden }
+        .history-url span { overflow:hidden; text-overflow:ellipsis; flex:1; user-select:all; color:#334155 }
+        .history-url button { flex:none; font-size:13px }
         /* [ข้อ 3] QR preview wrapper ให้พอดีกับพื้นที่ฝั่งขวา */
         #qr-code-wrapper svg, #qr-code-wrapper canvas { width: 100% !important; height: 100% !important; object-fit: contain; }
         .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid white; width: 16px; height: 16px; animation: spin 1s linear infinite; display: inline-block; }
@@ -409,7 +428,18 @@
             </div>
             <input id="my-search" type="search" placeholder="ค้นหาชื่อ QR" aria-label="ค้นหาชื่อ QR" class="border rounded-lg w-full p-2 my-4">
             <p id="my-status" role="status" class="text-sm text-gray-600"></p>
-            <div id="my-list" class="divide-y divide-gray-200"></div>
+            <div class="history-scroll" tabindex="0" role="region" aria-label="ประวัติ QR เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์">
+                <table class="history-table" aria-label="ประวัติการสร้าง QR ของฉัน">
+                    <thead><tr>
+                        <th scope="col">ชื่อ QR</th>
+                        <th scope="col">URL ปลายทาง</th>
+                        <th scope="col">ประเภท / ไฟล์</th>
+                        <th scope="col">วันที่สร้าง</th>
+                        <th scope="col">จัดการ</th>
+                    </tr></thead>
+                    <tbody id="my-list"></tbody>
+                </table>
+            </div>
             <button hidden id="my-more" class="mt-4 text-emerald-700">ดูรายการก่อนหน้า</button>
         </section>
         <div id="section-stats" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
@@ -1264,6 +1294,6 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="history.js?v=5"></script>
+    <script src="history.js?v=6"></script>
 </body>
 </html>
