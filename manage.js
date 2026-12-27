@@ -2,6 +2,25 @@
 
 const el = id => document.getElementById(id);
 const { request, bucket, objects, catalog, imageUrl } = LogoLibrary;
+// The Edge Function selects the account and the allowed email redirect server-side.
+const adminAuth = '/functions/v1/qr-logo-auth';
+const embedded = window.parent !== window && new URLSearchParams(location.search).has('panel');
+if (embedded) {
+    const closePanel = async () => {
+        if (pending || !canDiscard()) return;
+        if (token) await run(signOut);
+        parent.postMessage('close-logo-manager', location.origin);
+    };
+    window.addEventListener('message', event => {
+        if (event.source === parent && event.origin === location.origin && event.data === 'request-close') closePanel();
+    });
+    el('close-panel').hidden = el('legacy').hidden = false;
+    el('close-panel').onclick = closePanel;
+    el('legacy').onclick = () => parent.postMessage('open-legacy-login', location.origin);
+    document.querySelectorAll('a[href="./"]').forEach(link => {
+        link.onclick = event => { event.preventDefault(); closePanel(); };
+    });
+}
 let token, revision, files = [], original = [], pending = false, timer, drag;
 const copy = data => data.map(file => ({ ...file }));
 const changed = () => files.some((file, i) =>
@@ -37,7 +56,8 @@ async function signOut() {
     files = original = [];
     el('list').replaceChildren();
     clearUpload();
-    el('manager').hidden = el('logout').hidden = true;
+    el('setup').reset();
+    el('setup').hidden = el('manager').hidden = el('logout').hidden = true;
     el('login').hidden = false;
     el('password').value = '';
     if (old) await request('/auth/v1/logout?scope=local', { method:'POST', token:old }).catch(() => {});
@@ -46,7 +66,7 @@ async function signOut() {
 async function run(action) {
     if (pending) return;
     pending = true;
-    el('login').inert = el('manager').inert = el('logout').disabled = true;
+    el('login').inert = el('setup').inert = el('manager').inert = el('logout').disabled = true;
     notify('กำลังดำเนินการ…');
     try {
         await action();
@@ -58,7 +78,7 @@ async function run(action) {
             notify(error.detail || 'ทำรายการไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วโหลดรายการใหม่', true);
         }
     } finally {
-        el('login').inert = el('manager').inert = el('logout').disabled = pending = false;
+        el('login').inert = el('setup').inert = el('manager').inert = el('logout').disabled = pending = false;
         controls();
     }
 }
@@ -73,35 +93,102 @@ async function refresh() {
     render();
 }
 
+async function authorize(accessToken) {
+    if (!accessToken) fail('กรุณาเข้าสู่ระบบใหม่');
+    const allowed = await request('/rest/v1/rpc/can_manage_qr_logos', {
+        method:'POST', token:accessToken, body:{}
+    });
+    if (allowed !== true) fail('บัญชีนี้ไม่มีสิทธิ์จัดการโลโก้');
+    token = accessToken;
+}
+
+async function showManager() {
+    try {
+        await refresh();
+    } catch (error) {
+        await signOut();
+        throw error;
+    }
+    el('login').hidden = el('setup').hidden = true;
+    el('manager').hidden = el('logout').hidden = false;
+    notify('เข้าสู่ระบบแล้ว');
+}
+
+el('send-link').onclick = () => run(async () => {
+    const result = el('link-result');
+    result.textContent = '';
+    try {
+        const response = await request(adminAuth, { method:'POST', body:{ action:'link' } });
+        if (response?.sent !== true) fail('ส่งคำขอลิงก์ไม่ได้');
+    } catch (error) {
+        if (error.status === 429) fail('ขอลิงก์บ่อยเกินไป กรุณาตรวจกล่องจดหมายหรือรอสักครู่');
+        fail('ส่งลิงก์ไม่ได้ กรุณาตรวจบริการอีเมลของโปรเจกต์แล้วลองใหม่');
+    }
+    result.textContent = 'ตรวจกล่องจดหมายและจดหมายขยะของสำนักงาน แล้วเปิดลิงก์ล่าสุดจาก Supabase';
+    notify('ส่งคำขอลิงก์แล้ว');
+    el('send-link').disabled = true;
+    setTimeout(() => { el('send-link').disabled = false; }, 60000);
+});
+
+// Supabase returns the one-time email link session in the URL fragment.
+// Remove it before rendering the form. Never save it in browser storage.
+function handleEmailLink() {
+    if (embedded || !location.hash) return;
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname);
+    const accessToken = fragment.get('access_token');
+    if (!accessToken && !fragment.has('error')) return;
+    run(async () => {
+        try {
+            await authorize(accessToken);
+        } catch {
+            fail('ลิงก์ใช้ไม่ได้หรือหมดอายุ กรุณาขอลิงก์ใหม่');
+        }
+        el('login').hidden = true;
+        el('setup').hidden = el('logout').hidden = false;
+        notify('ยืนยันบัญชีแล้ว กรุณาตั้งรหัสผ่านใหม่');
+    });
+}
+
+el('setup').onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+        const password = el('new-password').value;
+        if (password !== el('repeat-password').value) fail('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+        try {
+            await request('/auth/v1/user', { method:'PUT', token, body:{ password } });
+        } catch (error) {
+            if ([400,422].includes(error.status)) fail('กรุณาใช้รหัสผ่านใหม่ที่เดายากและไม่ซ้ำรหัสเดิม');
+            throw error;
+        } finally {
+            el('setup').reset();
+        }
+        await showManager();
+        notify('ตั้งรหัสผ่านเรียบร้อยแล้ว');
+    });
+};
+
 el('login').onsubmit = event => {
     event.preventDefault();
     run(async () => {
         let session;
         try {
-            session = await request('/auth/v1/token?grant_type=password', {
-                method:'POST', body:{ email:el('email').value.trim(), password:el('password').value }
+            session = await request(adminAuth, {
+                method:'POST', body:{ action:'login', password:el('password').value }
             });
         } catch (error) {
-            if ([400,401,422].includes(error.status)) fail('อีเมลหรือรหัสผ่านไม่ถูกต้อง หรือยังไม่ได้ยืนยันอีเมล');
+            if ([400,401,422].includes(error.status)) fail('รหัสผ่านไม่ถูกต้อง หากเข้าใช้ครั้งแรก ให้กดตั้งรหัสผ่านด้านล่าง');
             if (error.status === 429) fail('เข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่');
             throw error;
         } finally {
             el('password').value = '';
         }
-        token = session.access_token;
-        try {
-            const allowed = await request('/rest/v1/rpc/can_manage_qr_logos', { method:'POST', token, body:{} });
-            if (allowed !== true) fail('บัญชีนี้ไม่มีสิทธิ์จัดการโลโก้');
-            await refresh();
-        } catch (error) {
-            await signOut();
-            throw error;
-        }
-        el('login').hidden = true;
-        el('manager').hidden = el('logout').hidden = false;
-        notify('เข้าสู่ระบบแล้ว');
+        await authorize(session.access_token);
+        await showManager();
     });
 };
+
+handleEmailLink();
 
 const canDiscard = () => !changed() || confirm('ทิ้งชื่อและลำดับที่ยังไม่ได้บันทึกหรือไม่?');
 el('logout').onclick = () => {

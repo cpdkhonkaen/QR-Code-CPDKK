@@ -6,31 +6,43 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการโลโก้ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css">
+    <link rel="stylesheet" href="manage.css?v=2">
     <script src="logos.js" defer></script>
-    <script src="manage.js" defer></script>
+    <script src="manage.js?v=3" defer></script>
 </head>
 <body>
     <header><nav>
         <a href="./" class="brand"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="16" y="2" width="8" height="8" rx="2"/><rect x="2" y="16" width="8" height="8" rx="2"/><path d="M15 15h4v5h5v5M15 23h3M23 14v3"/></svg>QR Code CPDKK</a>
-        <button id="logout" hidden>ออกจากระบบ</button>
+        <div class="bar">
+            <button id="logout" hidden>ออกจากระบบ</button>
+            <button id="close-panel" hidden>ปิด ✕</button>
+        </div>
     </nav></header>
     <main>
         <form id="login" class="card">
             <div class="eyebrow">สำหรับผู้ดูแล</div>
             <h1>จัดการโลโก้แบรนด์</h1>
-            <p>ใช้บัญชีผู้ดูแลคลังโลโก้ใน Supabase Auth</p>
-            <label for="email">อีเมล</label>
-            <input id="email" type="email" autocomplete="username" placeholder="name@example.com" required>
-            <label for="password">รหัสผ่านบัญชีจัดการโลโก้</label>
-            <input id="password" type="password" autocomplete="current-password" required>
+            <label for="password">รหัสผ่าน</label>
+            <input id="password" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแล" required>
             <button class="primary" type="submit">เข้าสู่ระบบ</button>
             <details>
-                <summary>เข้าใช้งานครั้งแรก</summary>
-                <p>เจ้าของโปรเจกต์ต้องสร้างบัญชีใน Supabase Auth หนึ่งครั้ง ใช้อีเมลผู้ดูแลที่กำหนดไว้และตั้งรหัสผ่านใหม่สำหรับคลังโลโก้</p>
-                <a href="https://supabase.com/dashboard/project/blrvpiyzdcghrkccrjqm/auth/users" target="_blank" rel="noopener noreferrer">เปิด Users → Add user → Create new user ↗</a>
+                <summary>ตั้งรหัสผ่านครั้งแรก / ลืมรหัสผ่าน</summary>
+                <p>รับลิงก์ยืนยันทางอีเมลสำนักงาน แล้วเปิดลิงก์เพื่อตั้งรหัสผ่านบนเว็บนี้</p>
+                <button type="button" id="send-link">ส่งลิงก์ไปที่อีเมลสำนักงาน</button>
+                <p id="link-result" role="status"></p>
             </details>
+            <button type="button" id="legacy" hidden>เข้าสู่เมนูประวัติและตั้งค่าเดิม</button>
             <a href="./">← กลับไปสร้าง QR Code</a>
+        </form>
+        <form id="setup" class="card" hidden>
+            <div class="eyebrow">ยืนยันอีเมลแล้ว</div>
+            <h1>ตั้งรหัสผ่านจัดการโลโก้</h1>
+            <p>ใช้รหัสใหม่ที่ต่างจากรหัส ADMIN เดิม ครั้งต่อไปใช้รหัสนี้เพียงอย่างเดียว</p>
+            <label for="new-password">รหัสผ่านใหม่</label>
+            <input id="new-password" type="password" autocomplete="new-password" required>
+            <label for="repeat-password">ยืนยันรหัสผ่านใหม่</label>
+            <input id="repeat-password" type="password" autocomplete="new-password" required>
+            <button class="primary" type="submit">บันทึกและเข้าจัดการโลโก้</button>
         </form>
         <section id="manager" hidden>
             <a href="./">← กลับไปสร้าง QR Code</a>
