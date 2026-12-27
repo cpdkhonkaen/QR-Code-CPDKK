@@ -5,6 +5,12 @@ const { request, bucket, objects, catalog, imageUrl } = LogoLibrary;
 // The Edge Function selects the account and the allowed email redirect server-side.
 const adminAuth = '/functions/v1/qr-logo-auth';
 const embedded = window.parent !== window && new URLSearchParams(location.search).has('panel');
+const unified = embedded && new URLSearchParams(location.search).has('login');
+function compact(enabled) {
+    if (!unified) return;
+    document.body.classList.toggle('compact', enabled);
+    parent.postMessage(enabled ? 'login-panel' : 'manager-panel', location.origin);
+}
 if (embedded) {
     const closePanel = async () => {
         if (pending || !canDiscard()) return;
@@ -22,6 +28,13 @@ if (embedded) {
     });
 }
 let token, revision, files = [], original = [], pending = false, timer, drag;
+if (unified) {
+    el('login-title').textContent = 'เข้าสู่ระบบ';
+    el('password').placeholder = 'รหัสสมาชิกหรือรหัสผ่านผู้ดูแล';
+    el('password').autocomplete = 'off';
+    compact(true);
+    el('password').focus();
+}
 const copy = data => data.map(file => ({ ...file }));
 const changed = () => files.some((file, i) =>
     file.name !== original[i]?.name || file.label !== original[i]?.label) || files.length !== original.length;
@@ -60,6 +73,7 @@ async function signOut() {
     el('setup').reset();
     el('setup').hidden = el('manager').hidden = el('logout').hidden = true;
     el('login').hidden = false;
+    compact(true);
     el('password').value = '';
     if (old) await request('/auth/v1/logout?scope=local', { method:'POST', token:old }).catch(() => {});
 }
@@ -112,6 +126,7 @@ async function showManager() {
     }
     el('login').hidden = el('setup').hidden = true;
     el('manager').hidden = el('logout').hidden = false;
+    compact(false);
     Members.open();
     notify('เข้าสู่ระบบแล้ว');
 }
@@ -170,20 +185,44 @@ el('setup').onsubmit = event => {
     });
 };
 
+async function memberLogin(value) {
+    let code = value.trim();
+    if (/^[A-Za-z0-9]{5,12}$/.test(code)) {
+        code = await request('/rest/v1/rpc/qr_member_login', {method:'POST', body:{pin:code}});
+        if (code === 'wait') fail('ลองผิดหลายครั้ง กรุณารอ 1 นาที');
+        if (code === 'invalid') return null;
+        if (!code) fail('ตรวจสอบรหัสไม่สำเร็จ กรุณาลองใหม่');
+    } else if (!/^QR-[A-Za-z0-9_-]{32}$/.test(code)) {
+        return null;
+    }
+    const [row] = await request('/rest/v1/qr_members?select=id,display_name', {
+        headers:{'x-qr-member':code}
+    });
+    if (!row) fail('รหัสไม่ถูกต้องหรือบัญชีถูกระงับ');
+    return {...row, code};
+}
+
 el('login').onsubmit = event => {
     event.preventDefault();
-    run(async () => {
+    return run(async () => {
+        const password = el('password').value;
+        el('password').value = '';
+        if (unified) {
+            const account = await memberLogin(password);
+            if (account) {
+                parent.postMessage({type:'member-session', account}, location.origin);
+                return;
+            }
+        }
         let session;
         try {
             session = await request(adminAuth, {
-                method:'POST', body:{ action:'login', password:el('password').value }
+                method:'POST', body:{ action:'login', password }
             });
         } catch (error) {
-            if ([400,401,422].includes(error.status)) fail('รหัสผ่านไม่ถูกต้อง หากเข้าใช้ครั้งแรก ให้กดตั้งรหัสผ่านด้านล่าง');
+            if ([400,401,422].includes(error.status)) fail('รหัสไม่ถูกต้องหรือบัญชีถูกระงับ');
             if (error.status === 429) fail('เข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่');
             throw error;
-        } finally {
-            el('password').value = '';
         }
         await authorize(session.access_token);
         await showManager();

@@ -35,6 +35,8 @@
             box-shadow: 0 2px 5px rgb(0 0 0 / 12%);
         }
         #logo-admin { margin:auto; padding:0; border:0; border-radius:18px; width:min(1120px,96vw); max-width:100vw; background:#f3f8f6; }
+        #logo-admin.compact { width:min(440px,94vw); background:white; }
+        #logo-admin.compact iframe { height:min(490px,90dvh); }
         #logo-admin::backdrop { background:#102d3d70; }
         #logo-admin iframe { display:block; border:0; width:100%; height:90vh; height:90dvh; }
         body:has(#logo-admin[open]) { overflow:hidden }
@@ -63,8 +65,8 @@
 </head>
 
 <body class="antialiased min-h-screen flex flex-col">
-    <dialog id="logo-admin" aria-label="จัดการโลโก้แบรนด์">
-        <iframe title="เข้าสู่ระบบและจัดการโลโก้แบรนด์"></iframe>
+    <dialog id="logo-admin" aria-label="เข้าสู่ระบบและจัดการเว็บไซต์">
+        <iframe title="เข้าสู่ระบบและจัดการเว็บไซต์"></iframe>
     </dialog>
     <nav class="glass-card sticky top-0 z-30 border-b border-white/40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -75,7 +77,6 @@
                         <img src="https://img2.pic.in.th/393a2076f179a3823.png" alt="Logo CPDKK" class="h-8 w-auto object-contain" onerror="this.style.display='none'">
                         <span class="font-bold text-lg sm:text-xl tracking-tight theme-text">QR Code CPDKK</span>
                     </div>
-                    <button id="auth-btn" onclick="handleAuth()" class="sm:hidden px-3 py-1.5 bg-white text-emerald-600 rounded-lg font-bold text-xs border border-gray-200 shadow-sm transition-all">ADMIN</button>
                 </div>
 
                 <div class="flex bg-white/50 p-1 rounded-xl border border-white shadow-sm text-xs sm:text-sm overflow-x-auto w-full sm:w-auto justify-center mx-auto sm:mx-0">
@@ -85,7 +86,7 @@
                         </div>
                         สร้าง QR
                     </button>
-                    <button id="member-login" class="px-3 py-1.5 font-semibold text-emerald-700 whitespace-nowrap">เข้าสู่ระบบ</button>
+                    <button id="member-login" onclick="handleAuth()" class="px-3 py-1.5 font-semibold text-emerald-700 whitespace-nowrap">เข้าสู่ระบบ</button>
                     <button id="nav-mine" class="nav-btn px-3 py-1.5 font-medium text-gray-600 rounded-lg whitespace-nowrap" style="display:none">ประวัติของฉัน</button>
                     <button id="member-logout" class="px-3 py-1.5 text-red-600 whitespace-nowrap" hidden>ออกจากระบบ</button>
                     <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn px-4 py-1.5 font-medium text-gray-600 hover:text-gray-900 rounded-lg transition-all whitespace-nowrap" style="display: none;">ประวัติ</button>
@@ -95,10 +96,6 @@
                     </button>
                 </div>
 
-                <button id="auth-btn-desktop" onclick="handleAuth()" class="hidden sm:flex px-4 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg font-bold text-sm border border-emerald-100 hover:bg-emerald-100 shadow-sm transition-all items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
-                    <span>ADMIN</span>
-                </button>
             </div>
         </div>
     </nav>
@@ -274,10 +271,6 @@
                                 <div id="preset-logos-section" class="flex flex-col gap-1.5">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-xs font-semibold text-gray-500">เลือกโลโก้ที่ใช้บ่อย:</span>
-                                        <a href="manage.html" onclick="openLogoManager(); return false" class="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1 py-1">
-                                            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
-                                            จัดการโลโก้
-                                        </a>
                                     </div>
                                     <div id="preset-logos-container" class="flex flex-wrap gap-2 items-center empty:hidden"></div>
                                     <div id="preset-logos-status" role="status" class="text-xs text-gray-500 empty:hidden">กำลังโหลดโลโก้…</div>
@@ -707,7 +700,9 @@
         function openLogoManager() {
             const dialog = document.getElementById('logo-admin');
             const frame = dialog.querySelector('iframe');
-            frame.src = 'manage.html?panel=1';
+            const unified = currentUserRole === 'guest';
+            dialog.classList.toggle('compact', unified);
+            frame.src = unified ? 'manage.html?panel=1&login=1' : 'manage.html?panel=1';
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);
@@ -720,6 +715,15 @@
             const dialog = document.getElementById('logo-admin');
             if (!dialog.open || event.origin !== location.origin ||
                 event.source !== dialog.querySelector('iframe').contentWindow) return;
+            if (event.data === 'login-panel') dialog.classList.add('compact');
+            if (event.data === 'manager-panel') dialog.classList.remove('compact');
+            if (event.data?.type === 'member-session' && currentUserRole === 'guest') {
+                const account = event.data.account;
+                if (!account?.id || !account.code) return;
+                dialog.close();
+                QrHistory.setUser(account);
+                return;
+            }
             if (event.data === 'close-logo-manager') dialog.close();
             if (event.data === 'open-legacy-login' && currentUserRole === 'guest') {
                 dialog.close();
@@ -748,20 +752,7 @@
                 // ออกจากระบบโดยไม่ reload หน้า เพื่อป้องกันหน้าจอขาว
                 sessionStorage.removeItem('qr_auth_role');
                 currentUserRole = 'guest';
-                // รีเซ็ตปุ่ม Auth กลับสู่สถานะ Login
-                var btnMobile = document.getElementById('auth-btn');
-                var btnDesktop = document.getElementById('auth-btn-desktop');
-                if (btnMobile) {
-                    btnMobile.innerText = 'ADMIN';
-                    btnMobile.classList.replace('text-red-500', 'text-emerald-600');
-                }
-                if (btnDesktop) {
-                    btnDesktop.classList.replace('bg-red-50', 'bg-emerald-50');
-                    btnDesktop.classList.replace('text-red-600', 'text-emerald-700');
-                    btnDesktop.classList.replace('border-red-100', 'border-emerald-100');
-                    btnDesktop.classList.replace('hover:bg-red-100', 'hover:bg-emerald-100');
-                    btnDesktop.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg><span>ADMIN</span>';
-                }
+                document.getElementById('member-login').textContent = 'เข้าสู่ระบบ';
                 applyGuestMode();
                 Toast.fire({ icon: 'info', title: 'ออกจากระบบเรียบร้อย' });
             } else {
@@ -801,26 +792,9 @@
         }
 
         function loginSuccess(role, showToast) {
-            document.getElementById('member-login').hidden = true;
+            document.getElementById('member-login').textContent = 'ออกจากระบบ';
             currentUserRole = role;
             sessionStorage.setItem('qr_auth_role', role);
-            
-            var btnMobile = document.getElementById('auth-btn');
-            var btnDesktop = document.getElementById('auth-btn-desktop');
-            var roleLabel = role === 'admin' ? 'Admin' : role === 'user' ? 'User' : 'Guest';
-            var logoutText = 'ออกจากระบบ (' + roleLabel + ')';
-            
-            if (btnMobile) {
-                btnMobile.innerText = logoutText;
-                btnMobile.classList.replace('text-emerald-600', 'text-red-500');
-            }
-            if (btnDesktop) {
-                btnDesktop.classList.replace('bg-emerald-50', 'bg-red-50');
-                btnDesktop.classList.replace('text-emerald-700', 'text-red-600');
-                btnDesktop.classList.replace('border-emerald-100', 'border-red-100');
-                btnDesktop.classList.replace('hover:bg-emerald-100', 'hover:bg-red-100');
-                btnDesktop.innerHTML = '<svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg><span class="font-bold text-xs">' + logoutText + '</span>';
-            }
             
             var btnDownloadPng = document.getElementById('btn-download-png');
             var workGroupSection = document.getElementById('work-group-section');
@@ -856,7 +830,7 @@
                 }
             }
             
-            if (showToast) Toast.fire({ icon: 'success', title: 'เข้าสู่ระบบสำเร็จในฐานะ: ' + roleLabel });
+            if (showToast) Toast.fire({ icon: 'success', title: 'เข้าสู่ระบบสำเร็จ' });
         }
 
         function switchTab(tab) {
@@ -1290,6 +1264,6 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="history.js?v=3"></script>
+    <script src="history.js?v=4"></script>
 </body>
 </html>

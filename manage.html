@@ -6,9 +6,9 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=4">
+    <link rel="stylesheet" href="manage.css?v=5">
     <script src="logos.js" defer></script>
-    <script src="manage.js?v=4" defer></script>
+    <script src="manage.js?v=5" defer></script>
     <script src="members.js?v=5" defer></script>
 </head>
 <body>
@@ -21,18 +21,17 @@
     </nav></header>
     <main>
         <form id="login" class="card">
-            <div class="eyebrow">สำหรับผู้ดูแล</div>
-            <h1>เข้าสู่ระบบผู้ดูแล</h1>
-            <label for="password">รหัสผ่าน</label>
-            <input id="password" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแล" required>
+            <h1 id="login-title">เข้าสู่ระบบผู้ดูแล</h1>
+            <label for="password" id="password-label">รหัสผ่าน</label>
+            <input id="password" type="password" autocapitalize="none" autocorrect="off" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแล" required>
             <button class="primary" type="submit">เข้าสู่ระบบ</button>
-            <details>
-                <summary>ตั้งรหัสผ่านครั้งแรก / ลืมรหัสผ่าน</summary>
+            <details id="admin-recovery">
+                <summary>ผู้ดูแล • ตั้งรหัสผ่านครั้งแรก / ลืมรหัสผ่าน</summary>
                 <p>รับลิงก์ยืนยันทางอีเมลสำนักงาน แล้วเปิดลิงก์เพื่อตั้งรหัสผ่านบนเว็บนี้</p>
                 <button type="button" id="send-link">ส่งลิงก์ไปที่อีเมลสำนักงาน</button>
                 <p id="link-result" role="status"></p>
+                <button type="button" id="legacy" hidden>เข้าสู่เมนูประวัติและตั้งค่าเดิม</button>
             </details>
-            <button type="button" id="legacy" hidden>เข้าสู่เมนูประวัติและตั้งค่าเดิม</button>
             <a href="./">← กลับไปสร้าง QR Code</a>
         </form>
         <form id="setup" class="card" hidden>

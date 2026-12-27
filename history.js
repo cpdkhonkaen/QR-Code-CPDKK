@@ -26,40 +26,9 @@ const QrHistory = (() => {
         byId('member-login').hidden = !!account;
         byId('nav-mine').style.display = account ? 'block' : 'none';
         byId('member-logout').hidden = byId('my-info').hidden = !account;
-        document.querySelectorAll('#auth-btn,#auth-btn-desktop,a[href="manage.html"]').forEach(el => {
-            el.style.display = account ? 'none' : '';
-        });
         switchTab('create');
     }
 
-    byId('member-login').onclick = async () => {
-        const login = await Swal.fire({
-            title:'เข้าสู่ระบบสมาชิก', input:'password', inputPlaceholder:'รหัสที่ได้รับจากผู้ดูแล',
-            text:'รหัสภาษาอังกฤษต้องตรงทั้งตัวพิมพ์ใหญ่และเล็ก', inputAttributes:{autocomplete:'off', autocapitalize:'none', autocorrect:'off'}, confirmButtonText:'เข้าสู่ระบบ',
-            showCancelButton:true, cancelButtonText:'ยกเลิก', showLoaderOnConfirm:true,
-            preConfirm:async value => {
-                let code = value.trim();
-                const short = /^[A-Za-z0-9]{5,12}$/.test(code);
-                if (short || /^QR-[A-Za-z0-9_-]{32}$/.test(code)) {
-                    try {
-                        if (short) {
-                            code = await LogoLibrary.request('/rest/v1/rpc/qr_member_login', {
-                                method:'POST', body:{pin:code}
-                            });
-                            if (code === 'wait') return Swal.showValidationMessage('ลองผิดหลายครั้ง กรุณารอ 1 นาที');
-                            if (!code || code === 'invalid') return Swal.showValidationMessage('รหัสไม่ถูกต้องหรือบัญชีถูกระงับ');
-                        }
-                        const [row] = await api({code}, members);
-                        if (row) return {...row, code};
-                    } catch {
-                        return Swal.showValidationMessage('เชื่อมต่อไม่ได้ กรุณาลองใหม่');
-                    }
-                }
-                Swal.showValidationMessage('รหัสไม่ถูกต้องหรือบัญชีถูกระงับ');
-            }
-        });
-        if (login.isConfirmed && login.value?.id) setUser(login.value);
-    };
     byId('member-logout').onclick = () => {
         setUser(null);
         location.reload();
@@ -181,5 +150,5 @@ const QrHistory = (() => {
         clearTimeout(timer);
         timer = setTimeout(() => load(), 350);
     };
-    return {snapshot, download, save};
+    return {snapshot, download, save, setUser};
 })();

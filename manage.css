@@ -43,6 +43,10 @@ p { color:#596c7b; font-size:14px; margin:8px 0 16px }
 #login, #setup { margin:clamp(16px,6vh,72px) auto }
 .eyebrow, #count { color:var(--green); background:#e6f8ef; border-radius:22px; font-size:13px; display:inline-block; padding:3px 12px; font-weight:bold }
 #login h1 { margin:12px 0 0 }
+body.compact main { padding:0 0 60px }
+body.compact #login { margin:0 auto; box-shadow:none; border:0; padding:18px 16px }
+body.compact, body.compact main { background:white }
+body.compact #login a { display:none }
 #login a { display:block; text-align:center; margin-top:20px; font-size:14px }
 details { margin-top:18px; font-size:14px; color:#536578 }
 summary { cursor:pointer; text-align:center; color:var(--green) }
