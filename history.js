@@ -51,20 +51,6 @@ const QrHistory = (() => {
         link.click();
     }
 
-    async function download(qr, entry) {
-        const ext = entry.data.format;
-        try {
-            const blob = await qr.getRawData(ext);
-            if (!blob?.size || entry.account !== user) return;
-            const url = URL.createObjectURL(blob);
-            file(url, ext);
-            setTimeout(() => URL.revokeObjectURL(url), 30000);
-            await save(entry, readLogo(ext === 'png' ? blob : await qr.getRawData('png')));
-        } catch {
-            if (user === entry.account) Swal.fire('สร้างไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง');
-        }
-    }
-
     async function save({account, data}, image) {
         if (account !== user) return;
         result.textContent = 'กำลังบันทึกประวัติ…';
@@ -134,26 +120,12 @@ const QrHistory = (() => {
     }
 
     // Older entries contain only the image. Decode locally, one visible QR at a time.
-    let decoder, queue = Promise.resolve();
-    function loadDecoder() {
-        if (!decoder) decoder = new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
-            script.integrity = 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';
-            script.crossOrigin = 'anonymous';
-            script.onload = () => resolve(window.jsQR);
-            script.onerror = () => { decoder = null; reject(new Error()); };
-            document.head.append(script);
-        });
-        return decoder;
-    }
+    let queue = Promise.resolve();
 
     async function readOldUrl(container, row, account) {
         if (!container.isConnected || account !== user) return;
         try {
-            const [[item], decode] = await Promise.all([
-                api(account, history + 'image_data&id=eq.' + row.id), loadDecoder()
-            ]);
+            const [item] = await api(account, history + 'image_data&id=eq.' + row.id);
             if (!item?.image_data.startsWith('data:image/png;base64,')) throw new Error();
             const img = new Image();
             img.src = item.image_data;
@@ -167,7 +139,7 @@ const QrHistory = (() => {
             ctx.fillStyle = 'white';
             ctx.fillRect(0,0,side,side);
             ctx.drawImage(img,0,0,img.naturalWidth,img.naturalWidth,edge,edge,size,size);
-            const qr = decode(ctx.getImageData(0,0,side,side).data,side,side);
+            const qr = jsQR(ctx.getImageData(0,0,side,side).data,side,side);
             if (!qr?.data) throw new Error();
             showUrl(container, qr.data);
         } catch {
@@ -250,5 +222,5 @@ const QrHistory = (() => {
         clearTimeout(timer);
         timer = setTimeout(() => load(), 350);
     };
-    return {snapshot, download, save, setUser};
+    return {snapshot, save, setUser};
 })();

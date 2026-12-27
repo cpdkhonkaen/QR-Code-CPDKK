@@ -6,9 +6,9 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=5">
+    <link rel="stylesheet" href="manage.css?v=6">
     <script src="logos.js" defer></script>
-    <script src="manage.js?v=5" defer></script>
+    <script src="manage.js?v=6" defer></script>
     <script src="members.js?v=5" defer></script>
 </head>
 <body>
@@ -125,7 +125,10 @@
             <span class="handle" aria-hidden="true" title="ลากเพื่อจัดลำดับ">⠿</span>
             <span class="position"></span>
             <img alt="">
-            <input type="text" maxlength="40" required>
+            <div class="logo-detail">
+                <input type="text" maxlength="40" required>
+                <small>กำลังอ่านขนาด…</small>
+            </div>
             <button data-step="-1" title="เลื่อนขึ้น">↑</button>
             <button data-step="1" title="เลื่อนลง">↓</button>
             <button class="remove" title="ลบโลโก้">ลบ</button>

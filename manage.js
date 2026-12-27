@@ -254,7 +254,25 @@ function render() {
     el('count').textContent = files.length;
     files.forEach((file, index) => {
         const li = el('row').content.firstElementChild.cloneNode(true);
-        li.querySelector('img').src = imageUrl(file);
+        const img = li.querySelector('img');
+        const detail = li.querySelector('.logo-detail small');
+        img.onload = async () => {
+            let bytes = file.metadata?.size ?? file.size;
+            const dimensions = img.naturalWidth + ' × ' + img.naturalHeight + ' px';
+            detail.textContent = dimensions;
+            if (!bytes) {
+                try {
+                    const res = await fetch(img.src);
+                    if (res.ok) bytes = file.size = (await res.blob()).size;
+                } catch { return; }
+            }
+            if (bytes) {
+                detail.textContent += ' · ' + (bytes >= 1e6 ? (bytes/1e6).toFixed(2)+' MB' : (bytes/1000).toFixed(1)+' KB');
+                detail.title = Number(bytes).toLocaleString('en-US') + ' ไบต์';
+            }
+        };
+        img.onerror = () => { detail.textContent = 'อ่านขนาดรูปไม่ได้'; };
+        img.src = imageUrl(file);
         li.querySelector('.position').textContent = index + 1;
         const name = li.querySelector('input');
         name.value = file.label;
@@ -371,7 +389,7 @@ el('add').onsubmit = event => {
         const result = await request(objects + '/' + bucket + '/' + name, {
             method:'POST', token, body:file, headers:{ 'x-upsert':'false' }
         });
-        files.push({ name, label, id:result.Id || name });
+        files.push({ name, label, size:file.size, id:result.Id || name });
         clearUpload();
         render();
         try { await save(); }

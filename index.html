@@ -69,8 +69,12 @@
         .history-url { display:flex; align-items:center; gap:8px; color:#64748b; overflow:hidden }
         .history-url span { overflow:hidden; text-overflow:ellipsis; flex:1; user-select:all; color:#334155 }
         .history-url button { flex:none; font-size:13px }
-        /* [ข้อ 3] QR preview wrapper ให้พอดีกับพื้นที่ฝั่งขวา */
-        #qr-code-wrapper svg, #qr-code-wrapper canvas { width: 100% !important; height: 100% !important; object-fit: contain; }
+        #qr-code-wrapper img { width:100%; height:100%; display:block }
+        #canvas-container { width:min(300px,100%); aspect-ratio:1; }
+        .qr-size-btn { padding:6px 2px; font-size:11px; font-weight:600; color:#526373; border:1px solid #dae3e1; border-radius:9px; background:white }
+        .qr-size-btn span { display:block; font-size:10px }
+        .qr-size-btn[aria-pressed="true"] { border-color:#059669; background:#ecfdf5; color:#047857; box-shadow:0 0 0 1px #059669 }
+        [data-export]:disabled { opacity:.55; cursor:wait }
         .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid white; width: 16px; height: 16px; animation: spin 1s linear infinite; display: inline-block; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
@@ -375,52 +379,43 @@
             </div>
 
             <!-- QR Preview Panel -->
-            <div class="lg:w-1/4 flex justify-center">
-                <div class="sticky top-20 glass-card rounded-2xl p-3 sm:p-4 flex flex-col items-center shadow-xl border-white mx-auto">
+            <div class="w-full lg:w-[336px] shrink-0 flex justify-center items-start lg:self-stretch">
+                <div class="sticky top-20 w-full max-w-[336px] glass-card rounded-2xl p-3 sm:p-4 flex flex-col items-center shadow-xl border-white mx-auto">
                     <div class="w-full border-b border-gray-100 pb-2 mb-3">
-                        <h2 class="text-sm font-bold text-gray-800 text-center">พรีวิว QR Code</h2>
+                        <h2 class="text-sm font-bold text-gray-800 text-center">พรีวิว QR Code · 300 × 300 px</h2>
                     </div>
-                    <!-- QR Preview Container — QR + caption ในกล่องขาวเดียวกัน เหมือน PNG -->
-                    <div id="canvas-container" class="bg-white rounded-xl shadow-inner border border-gray-100 mb-3 w-full max-w-[220px] sm:max-w-[240px] lg:max-w-full relative flex flex-col items-center justify-center transition-all hover:scale-[1.02] duration-300 overflow-hidden">
-                        <!-- QR area -->
-                        <div class="relative w-full aspect-square flex items-center justify-center p-2 sm:p-3">
-                            <div id="qr-empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
-                                <svg class="w-8 h-8 mb-1 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                                <span class="text-[10px] font-medium">รอการกรอกข้อมูล...</span>
-                            </div>
-                            <div id="qr-code-wrapper" class="relative z-10 w-full h-full flex justify-center items-center"></div>
-                        </div>
-                        <!-- Caption: ชิดใต้ QR ในกล่องขาวเดียวกัน ไม่มี gap -->
-                        <div id="qr-caption-preview-row" class="hidden w-full text-center px-3 pb-3" style="margin-top:-4px;">
-                            <span id="qr-caption-preview-text" class="font-semibold" style="font-family:Sarabun,sans-serif;font-size:13px;color:#333;"></span>
-                        </div>
+                    <div id="canvas-container" class="relative bg-white rounded-xl mb-3 overflow-hidden">
+                        <div id="qr-empty-state" class="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">รอการกรอกข้อมูล...</div>
+                        <div id="qr-code-wrapper" class="relative w-full h-full"></div>
                     </div>
-                    
                     <div class="w-full space-y-2">
                         <div class="w-full bg-white/60 p-2.5 rounded-xl border border-gray-100">
                             <label class="block text-[10px] font-semibold text-gray-500 uppercase mb-1.5">ขนาดไฟล์ที่ดาวน์โหลด</label>
-                            <div class="grid grid-cols-5 gap-1" id="qr-size-selector">
-                                <button onclick="setQRSize(300)"  data-size="300"  class="qr-size-btn text-[10px] font-bold py-1.5 px-1 rounded-lg border-2 border-transparent bg-gray-100 text-gray-500 hover:bg-white hover:border-gray-300 transition-all">300px</button>
-                                <button onclick="setQRSize(500)"  data-size="500"  class="qr-size-btn text-[10px] font-bold py-1.5 px-1 rounded-lg border-2 transition-all active-size theme-border theme-bg-soft theme-text-solid ring-2 ring-offset-1 ring-emerald-400 shadow-md" title="ค่าเริ่มต้น">500px <span class="text-[8px] font-semibold opacity-70 block leading-none">default</span></button>
-                                <button onclick="setQRSize(1000)" data-size="1000" class="qr-size-btn text-[10px] font-bold py-1.5 px-1 rounded-lg border-2 border-transparent bg-gray-100 text-gray-500 hover:bg-white hover:border-gray-300 transition-all">1000px</button>
-                                <button onclick="setQRSize(1500)" data-size="1500" class="qr-size-btn text-[10px] font-bold py-1.5 px-1 rounded-lg border-2 border-transparent bg-gray-100 text-gray-500 hover:bg-white hover:border-gray-300 transition-all">1500px</button>
-                                <button onclick="setQRSize(2000)" data-size="2000" class="qr-size-btn text-[10px] font-bold py-1.5 px-1 rounded-lg border-2 border-transparent bg-gray-100 text-gray-500 hover:bg-white hover:border-gray-300 transition-all">2000px</button>
+                            <div class="grid grid-cols-4 gap-1" id="qr-size-selector">
+                                <button class="qr-size-btn" data-size="300" onclick="setQRSize(300)">Standard<span>1× · 300 px</span></button>
+                                <button class="qr-size-btn" data-size="600" onclick="setQRSize(600)" aria-pressed="true" title="ค่าเริ่มต้น">HD<span>2× · 600 px</span></button>
+                                <button class="qr-size-btn" data-size="900" onclick="setQRSize(900)">Retina<span>3× · 900 px</span></button>
+                                <button class="qr-size-btn" data-size="1200" onclick="setQRSize(1200)">Ultra HD<span>4× · 1200 px</span></button>
+                            </div>
+                            <div class="mt-2 text-center text-xs" aria-live="polite">
+                                <strong id="export-dimensions">ไฟล์จริง 600 × 600 px</strong>
+                                <p id="export-status" class="text-[11px] mt-1"></p>
                             </div>
                         </div>
 
-                        <button id="btn-download-png" onclick="generateAndDownloadQR('png')" class="w-full btn-magic text-white font-bold py-2.5 rounded-xl shadow-md flex justify-center items-center gap-2 text-sm">
+                        <button data-export disabled id="btn-download-png" onclick="generateAndDownloadQR('png')" class="w-full btn-magic text-white font-bold py-2.5 rounded-xl shadow-md flex justify-center items-center gap-2 text-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                             ดาวน์โหลด (PNG)
                         </button>
 
-                        <button id="btn-download-and-drive" onclick="downloadAndSaveToDrive()" class="hidden w-full bg-gradient-to-r from-emerald-500 to-blue-500 hover:from-emerald-600 hover:to-blue-600 text-white font-bold py-2.5 rounded-xl shadow-md transition-all flex justify-center items-center gap-2 text-sm">
+                        <button data-export disabled id="btn-download-and-drive" onclick="downloadAndSaveToDrive()" class="hidden w-full bg-gradient-to-r from-emerald-500 to-blue-500 hover:from-emerald-600 hover:to-blue-600 text-white font-bold py-2.5 rounded-xl shadow-md transition-all flex justify-center items-center gap-2 text-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
                             ดาวน์โหลด PNG + เซฟลง Drive
                         </button>
 
                         
-                        <button onclick="generateAndDownloadQR('svg')" class="w-full bg-white text-gray-700 font-semibold py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 flex justify-center items-center gap-2 text-xs">โหลดไฟล์เวกเตอร์ (SVG)</button>
+                        <button data-export disabled onclick="generateAndDownloadQR('svg')" class="w-full bg-white text-gray-700 font-semibold py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 flex justify-center items-center gap-2 text-xs">โหลดไฟล์เวกเตอร์ (SVG)</button>
                     </div>
                     <div id="tracking-notice" class="hidden mt-2 bg-green-50 text-emerald-800 text-[10px] p-2 rounded-lg border border-green-200 w-full text-center font-medium">บันทึกประวัติ: <b>เปิดใช้งาน</b></div>
                 </div>
@@ -527,7 +522,10 @@
     <!-- โหลด Library หลัก — ไม่ใช้ defer เพราะ Google Apps Script HtmlService ไม่รองรับ -->
     <script src="logos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="vendor/jsQR.js"></script>
+    <script src="qr-render.js?v=1"></script>
+    <script src="qr-export.js?v=1"></script>
 
     <script>
         // จำลองการเรียกฟังก์ชัน (Mock runner) สำหรับการดูพรีวิวแบบ Standalone
@@ -552,25 +550,17 @@
         var Toast;
         var currentType = 'url';
         var uploadedLogo = null;
-        var downloadSize = 500;
-        var qrCode = null;
         var currentUserRole = 'guest';
 
         // init ระบบทั้งหมด — scripts โหลด synchronous แล้ว จึงพร้อมใช้งานทันที
         function initApp() {
-            if (typeof Swal === 'undefined' || typeof QRCodeStyling === 'undefined') {
+            if (typeof Swal === 'undefined' || typeof QRExport === 'undefined') {
                 // fallback: รอในกรณีที่ยังโหลดไม่เสร็จ
                 setTimeout(initApp, 100);
                 return;
             }
             Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
-            qrCode = new QRCodeStyling({ 
-                width: 220, height: 220,
-                type: "svg", 
-                dotsOptions: { type: "rounded" }, 
-                backgroundOptions: { color: "#ffffff" }, 
-                imageOptions: { crossOrigin: "anonymous", margin: 2, imageSize: 0.4 } 
-            });
+            setQRSize(600);
             fetchSettings();
             checkAuthOnLoad();
             loadPresetLogos();
@@ -586,18 +576,7 @@
         // ==========================================
         // ระบบ QR Size
         // ==========================================
-        function setQRSize(size) {
-            downloadSize = size;
-            document.querySelectorAll('.qr-size-btn').forEach(function(btn) {
-                btn.classList.remove('active-size', 'theme-border', 'theme-bg-soft', 'theme-text-solid');
-                btn.classList.add('border-transparent', 'bg-gray-100', 'text-gray-500');
-            });
-            var activeBtn = document.querySelector('.qr-size-btn[data-size="' + size + '"]');
-            if (activeBtn) {
-                activeBtn.classList.add('active-size', 'theme-border', 'theme-bg-soft', 'theme-text-solid');
-                activeBtn.classList.remove('border-transparent', 'bg-gray-100', 'text-gray-500');
-            }
-        }
+        function setQRSize(size) { QRExport.choose(size); }
 
         // เก็บภาพเป็น data URL เพื่อให้ไฟล์ QR ที่ดาวน์โหลดมีโลโก้ในตัว
         function readLogo(file) {
@@ -905,212 +884,9 @@
             return "";
         }
 
-        function updateQR() {
-            if (!qrCode) return; // [ข้อ 4] Guard: ยังไม่ init
-            var isTracking = document.getElementById('setting-tracking') ?
-            document.getElementById('setting-tracking').checked : false;
-            var data = getQRData();
-            if (!data && currentType !== 'url') { document.getElementById('qr-empty-state').classList.remove('hidden'); document.getElementById('qr-code-wrapper').innerHTML = ""; return; }
-            document.getElementById('qr-empty-state').classList.add('hidden');
-            var wrapper = document.getElementById('qr-code-wrapper');
-            wrapper.innerHTML = "";
-            var safeData = data || "";
-            try { safeData = unescape(encodeURIComponent(safeData)); } catch (e) {}
-
-            var cornersType = document.getElementById('cornersType').value;
-            var qrColorDark = document.getElementById('qrColorDark').value;
-            var qrColorLight = document.getElementById('qrColorLight').value;
-            var dotsType = document.getElementById('dotsType').value;
-            var logoSize = parseFloat(document.getElementById('logoSize').value);
-            var caption = document.getElementById('qrCaption') ? document.getElementById('qrCaption').value.trim() : '';
-            var captionColor = document.getElementById('qrCaptionColor') ? document.getElementById('qrCaptionColor').value : '#333333';
-            var captionSize = document.getElementById('qrCaptionSize') ? document.getElementById('qrCaptionSize').value : 'medium';
-
-            qrCode.update({ 
-                data: safeData, image: uploadedLogo || "", dotsOptions: { color: qrColorDark, type: dotsType }, 
-                backgroundOptions: { color: qrColorLight }, cornersSquareOptions: { type: cornersType, color: qrColorDark }, 
-                cornersDotOptions: { type: (cornersType === 'square' ? 'square' : 'dot'), color: qrColorDark },
-                imageOptions: { crossOrigin: "anonymous", margin: 2, imageSize: logoSize } 
-            });
-            qrCode.append(wrapper);
-
-            // แสดง caption ใน preview — sync เหมือน PNG export
-            if (caption) {
-                setTimeout(function() {
-                    var row = document.getElementById('qr-caption-preview-row');
-                    var txt = document.getElementById('qr-caption-preview-text');
-                    var sizeMap = { small: '11px', medium: '14px', large: '17px' };
-                    txt.style.fontSize = sizeMap[captionSize] || '14px';
-                    txt.style.color = captionColor;
-                    txt.style.fontFamily = 'Sarabun, sans-serif';
-                    txt.textContent = caption;
-                    // sync background ให้เหมือนพื้น QR
-                    row.style.backgroundColor = qrColorLight;
-                    txt.style.backgroundColor = qrColorLight;
-                    row.classList.remove('hidden');
-                }, 120);
-            } else {
-                setTimeout(function() {
-                    var row = document.getElementById('qr-caption-preview-row');
-                    if (row) row.classList.add('hidden');
-                }, 120);
-            }
-
-            if (isTracking && data) document.getElementById('tracking-notice').classList.remove('hidden'); else document.getElementById('tracking-notice').classList.add('hidden');
-        }
-
-        // helper: สร้าง canvas รวม QR + caption สำหรับ export
-        function buildExportCanvas(qrStylingInstance, size, caption, captionColor, captionSize, bgColor, callback) {
-            if (!caption) { callback(null); return; }
-            var fontPxMap = { small: Math.round(size * 0.038), medium: Math.round(size * 0.052), large: Math.round(size * 0.068) };
-            var fontPx = fontPxMap[captionSize] || Math.round(size * 0.052);
-            var padding = Math.round(fontPx * 1.8);
-            qrStylingInstance.getRawData("png").then(function(blob) {
-                var img = new Image();
-                var url = URL.createObjectURL(blob);
-                img.onload = function() {
-                    var canvas = document.createElement('canvas');
-                    canvas.width = size;
-                    canvas.height = size + padding;
-                    var ctx = canvas.getContext('2d');
-                    ctx.fillStyle = bgColor;
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(img, 0, 0, size, size);
-                    ctx.fillStyle = captionColor;
-                    ctx.font = 'bold ' + fontPx + 'px Sarabun, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(caption, size / 2, size + padding / 2);
-                    URL.revokeObjectURL(url);
-                    callback(canvas);
-                };
-                img.src = url;
-            });
-        }
-
-        // ==========================================
-        // generateAndDownloadQR — ดาวน์โหลดอย่างเดียว ไม่บันทึก Sheet
-        // ==========================================
-        function generateAndDownloadQR(ext) {
-            var dataToLog = getQRData();
-            if (!dataToLog) return Swal.fire('กรุณากรอกข้อมูลก่อนดาวน์โหลด');
-            var entry = typeof QrHistory === 'undefined' ? null : QrHistory.snapshot(ext, dataToLog);
-            if (entry && currentType === 'wifi' && !confirm('ภาพนี้มีข้อมูลเข้าใช้ Wi-Fi ต้องการเก็บในประวัติด้วยไหม? กดยกเลิกเพื่อดาวน์โหลดอย่างเดียว')) entry = null;
-
-            var qrColorDark = document.getElementById('qrColorDark').value;
-            var qrColorLight = document.getElementById('qrColorLight').value;
-            var dotsType = document.getElementById('dotsType').value;
-            var cornersType = document.getElementById('cornersType').value;
-            var logoSize = parseFloat(document.getElementById('logoSize').value);
-            var caption = document.getElementById('qrCaption') ? document.getElementById('qrCaption').value.trim() : '';
-            var captionColor = document.getElementById('qrCaptionColor') ? document.getElementById('qrCaptionColor').value : '#333333';
-            var captionSize = document.getElementById('qrCaptionSize') ? document.getElementById('qrCaptionSize').value : 'medium';
-            var safeData = dataToLog || "";
-            try { safeData = unescape(encodeURIComponent(safeData)); } catch(e) {}
-
-            // SVG: ดาวน์โหลดจาก qrCode ตัว preview โดยตรง ไม่บันทึก Sheet
-            if (ext === 'svg' && !entry) {
-                qrCode.download({ name: "QR_" + Date.now(), extension: 'svg' });
-                Toast.fire({ icon: 'success', title: 'ดาวน์โหลด SVG สำเร็จ!' });
-                return;
-            }
-
-            // PNG: สร้างและดาวน์โหลดทันที ไม่บันทึก Sheet
-            var downloadQR = new QRCodeStyling({
-                width: downloadSize, height: downloadSize, type: "png", data: safeData,
-                image: uploadedLogo || "",
-                dotsOptions: { color: qrColorDark, type: dotsType },
-                backgroundOptions: { color: qrColorLight },
-                cornersSquareOptions: { type: cornersType, color: qrColorDark },
-                cornersDotOptions: { type: (cornersType === 'square' ? 'square' : 'dot'), color: qrColorDark },
-                imageOptions: { crossOrigin: "anonymous", margin: Math.round(downloadSize * 0.008), imageSize: logoSize }
-            });
-
-            if (entry && (ext === 'svg' || !caption)) {
-                return QrHistory.download(downloadQR, entry);
-            }
-            if (caption) {
-                buildExportCanvas(downloadQR, downloadSize, caption, captionColor, captionSize, qrColorLight, function(canvas) {
-                    var link = document.createElement('a');
-                    link.download = "QR_" + Date.now() + ".png";
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                    if (entry) return QrHistory.save(entry, link.href);
-                    Toast.fire({ icon: 'success', title: 'ดาวน์โหลดสำเร็จ (พร้อมข้อความ)' });
-                });
-            } else {
-                downloadQR.download({ name: "QR_" + Date.now(), extension: 'png' });
-                Toast.fire({ icon: 'success', title: 'ดาวน์โหลดสำเร็จ (' + downloadSize + 'x' + downloadSize + 'px)' });
-            }
-        }
-
-        // ==========================================
-        // downloadAndSaveToDrive — ดาวน์โหลด PNG + บันทึก Drive + บันทึกประวัติ
-        // ==========================================
-        function downloadAndSaveToDrive() {
-            var dataToLog = getQRData();
-            if (!dataToLog && currentType !== 'url') { Swal.fire('แจ้งเตือน', 'กรุณากรอกข้อมูลปลายทางให้ครบก่อนบันทึกครับ', 'warning'); return; }
-            var workGroup = document.getElementById('work-group').value;
-            var qrName = document.getElementById('qr-name').value.trim();
-            if (!qrName) {
-                Swal.fire('แจ้งเตือน', 'กรุณากรอก ชื่อ QR Code ก่อนบันทึกครับ', 'warning');
-                document.getElementById('qr-name').focus();
-                return;
-            }
-
-            var qrColorDark = document.getElementById('qrColorDark').value;
-            var qrColorLight = document.getElementById('qrColorLight').value;
-            var dotsType = document.getElementById('dotsType').value;
-            var cornersType = document.getElementById('cornersType').value;
-            var logoSize = parseFloat(document.getElementById('logoSize').value);
-            var caption = document.getElementById('qrCaption') ? document.getElementById('qrCaption').value.trim() : '';
-            var captionColor = document.getElementById('qrCaptionColor') ? document.getElementById('qrCaptionColor').value : '#333333';
-            var captionSize = document.getElementById('qrCaptionSize') ? document.getElementById('qrCaptionSize').value : 'medium';
-            var safeData = dataToLog || "";
-            try { safeData = unescape(encodeURIComponent(safeData)); } catch(e) {}
-
-            var saveQR = new QRCodeStyling({
-                width: downloadSize, height: downloadSize, type: "png", data: safeData,
-                image: uploadedLogo || "",
-                dotsOptions: { color: qrColorDark, type: dotsType },
-                backgroundOptions: { color: qrColorLight },
-                cornersSquareOptions: { type: cornersType, color: qrColorDark },
-                cornersDotOptions: { type: (cornersType === 'square' ? 'square' : 'dot'), color: qrColorDark },
-                imageOptions: { crossOrigin: "anonymous", margin: Math.round(downloadSize * 0.008), imageSize: logoSize }
-            });
-
-            // Step 1: ดาวน์โหลดไฟล์ PNG ก่อนทันที (รวม caption ถ้ามี)
-            if (caption) {
-                buildExportCanvas(saveQR, downloadSize, caption, captionColor, captionSize, qrColorLight, function(canvas) {
-                    var link = document.createElement('a');
-                    link.download = "QR_" + Date.now() + ".png";
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                    Toast.fire({ icon: 'success', title: 'กำลังดาวน์โหลด PNG (พร้อมข้อความ)...' });
-                });
-            } else {
-                saveQR.download({ name: "QR_" + Date.now(), extension: 'png' });
-                Toast.fire({ icon: 'success', title: 'กำลังดาวน์โหลด PNG...' });
-            }
-
-            // Step 2: บันทึก Drive + บันทึกประวัติ
-            Swal.fire({ title: 'กำลังบันทึกลง Drive...', html: 'กรุณารอสักครู่ ระบบกำลังสร้างโฟลเดอร์', allowOutsideClick: false, didOpen: function() { Swal.showLoading(); } });
-
-            saveQR.getRawData("png").then(function(blob) {
-                var reader = new FileReader();
-                reader.onloadend = function() {
-                    google.script.run
-                    .withSuccessHandler(function(res) { 
-                        Swal.close(); 
-                        Toast.fire({ icon: 'success', title: 'ดาวน์โหลด PNG + เซฟ Drive สำเร็จ!' }); 
-                        loadStats(); 
-                    })
-                    .withFailureHandler(function(err) { Swal.close(); Swal.fire('ข้อผิดพลาด Drive', err.message || err, 'error'); })
-                    .uploadToDriveAndTrack(reader.result, dataToLog, currentType, workGroup, qrName);
-                };
-                reader.readAsDataURL(blob);
-            }).catch(function(err) { Swal.close(); Swal.fire('ข้อผิดพลาด', 'ไม่สามารถสร้างไฟล์ PNG ได้', 'error'); });
-        }
+        function updateQR() { QRExport.update(); }
+        function generateAndDownloadQR(ext) { QRExport.download(ext); }
+        function downloadAndSaveToDrive() { QRExport.download('png', true); }
 
         function getTypeBadge(typeStr) {
             var classes = "px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ";
@@ -1300,6 +1076,6 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="history.js?v=7"></script>
+    <script src="history.js?v=8"></script>
 </body>
 </html>

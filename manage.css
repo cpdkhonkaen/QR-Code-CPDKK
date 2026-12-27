@@ -74,7 +74,8 @@ img { width:42px; height:42px; object-fit:contain }
 ol { padding:0 }
 ol:empty::before { content:"ยังไม่มีโลโก้ในคลัง"; color:#607485 }
 li { border-top:1px solid #e7efec; padding:10px 0; gap:8px }
-li input { flex:1 }
+.logo-detail { flex:1; min-width:0 }
+.logo-detail small { color:#526776; display:block; margin-top:4px; font-size:12px; overflow-wrap:anywhere }
 li button { min-width:38px; font-size:18px; padding:4px 9px }
 li .remove { color:#b32935; border-color:#f7dcde; font-size:14px }
 li .remove:enabled:hover { border-color:#d66363; background:#fff2f2 }
