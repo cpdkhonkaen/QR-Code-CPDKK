@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="manage.css?v=4">
     <script src="logos.js" defer></script>
     <script src="manage.js?v=4" defer></script>
-    <script src="members.js?v=4" defer></script>
+    <script src="members.js?v=5" defer></script>
 </head>
 <body>
     <header><nav>
@@ -107,19 +107,10 @@
         <input id="member-value" maxlength="80" aria-label="ชื่อผู้ใช้หรือรหัสที่ออกให้" autocomplete="off">
         <div id="code-options" hidden>
             <label for="member-code">กำหนดรหัสเข้าใช้</label>
-            <input id="member-code" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
-                   placeholder="กรอกตัวเลข 5–12 หลัก" aria-describedby="member-error">
+            <input id="member-code" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
+                   placeholder="ภาษาอังกฤษหรือตัวเลข 5–12 ตัว" aria-describedby="member-error">
             <div id="member-error" role="alert"></div>
-            <div class="bar">
-                <select id="code-size" aria-label="จำนวนหลักสำหรับสุ่มรหัส">
-                    <option value="5">5 หลัก</option><option value="6">6 หลัก</option>
-                    <option value="7">7 หลัก</option><option value="8">8 หลัก</option>
-                    <option value="9">9 หลัก</option><option value="10">10 หลัก</option>
-                    <option value="11">11 หลัก</option><option value="12">12 หลัก</option>
-                </select>
-                <button type="button" id="random-code">สุ่มรหัส</button>
-            </div>
-            <small>ยิ่งยาวยิ่งเดายาก แนะนำ 8 หลักขึ้นไปสำหรับข้อมูลส่วนตัว</small>
+            <small>ใช้ A–Z, a–z หรือ 0–9 ได้ แยกตัวพิมพ์ใหญ่และเล็ก</small>
         </div>
         <div class="bar"><button id="member-close">ยกเลิก</button><button class="primary" id="member-ok">บันทึก</button></div>
     </dialog>

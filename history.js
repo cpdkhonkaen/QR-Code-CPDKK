@@ -35,11 +35,11 @@ const QrHistory = (() => {
     byId('member-login').onclick = async () => {
         const login = await Swal.fire({
             title:'เข้าสู่ระบบสมาชิก', input:'password', inputPlaceholder:'รหัสที่ได้รับจากผู้ดูแล',
-            inputAttributes:{autocomplete:'off'}, confirmButtonText:'เข้าสู่ระบบ',
+            text:'รหัสภาษาอังกฤษต้องตรงทั้งตัวพิมพ์ใหญ่และเล็ก', inputAttributes:{autocomplete:'off', autocapitalize:'none', autocorrect:'off'}, confirmButtonText:'เข้าสู่ระบบ',
             showCancelButton:true, cancelButtonText:'ยกเลิก', showLoaderOnConfirm:true,
             preConfirm:async value => {
                 let code = value.trim();
-                const short = /^[0-9]{5,12}$/.test(code);
+                const short = /^[A-Za-z0-9]{5,12}$/.test(code);
                 if (short || /^QR-[A-Za-z0-9_-]{32}$/.test(code)) {
                     try {
                         if (short) {

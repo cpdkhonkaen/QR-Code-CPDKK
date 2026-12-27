@@ -6,11 +6,6 @@ const Members = (() => {
     const dialog = el('member-editor'), input = el('member-value');
     const pin = el('member-code'), errorBox = el('member-error');
     pin.oninput = () => { errorBox.textContent = ''; };
-    el('random-code').onclick = () => {
-        pin.value = randomCode(Number(el('code-size').value));
-        errorBox.textContent = '';
-        pin.focus();
-    };
     const list = el('member-list'), search = el('member-search'), filter = el('member-filter');
     let rows = [];
 
@@ -33,15 +28,14 @@ const Members = (() => {
         const issue = !row || action === 'ออกรหัสใหม่';
         el('code-options').hidden = !issue;
         pin.value = errorBox.textContent = '';
-        el('code-size').value = '5';
         el('member-close').textContent = 'ยกเลิก';
         const ok = el('member-ok');
         ok.textContent = edit ? 'บันทึก' : 'ยืนยัน';
         ok.onclick = () => {
             if (edit && !input.value.trim()) return input.focus();
             const code = issue ? pin.value.trim() : '';
-            if (issue && !/^[0-9]{5,12}$/.test(code)) {
-                errorBox.textContent = 'กรอกตัวเลข 5–12 หลัก หรือกดสุ่มรหัส';
+            if (issue && !/^[A-Za-z0-9]{5,12}$/.test(code)) {
+                errorBox.textContent = 'กรอกตัวอักษรภาษาอังกฤษหรือตัวเลข 5–12 ตัว โดยไม่เว้นวรรค';
                 return pin.focus();
             }
             const body = edit ? {display_name:input.value.trim()} :
@@ -84,17 +78,6 @@ const Members = (() => {
             } catch { ok.textContent = 'กรุณาคัดลอกเอง'; }
         };
         dialog.showModal();
-    }
-
-    function randomCode(size) {
-        let value = '';
-        while (value.length < size) {
-            for (const n of crypto.getRandomValues(new Uint8Array(size))) {
-                if (n < 250) value += String(n % 10);
-                if (value.length === size) break;
-            }
-        }
-        return value;
     }
 
     async function save(row, body, code) {
