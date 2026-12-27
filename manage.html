@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="manage.css?v=4">
     <script src="logos.js" defer></script>
     <script src="manage.js?v=4" defer></script>
-    <script src="members.js?v=3" defer></script>
+    <script src="members.js?v=4" defer></script>
 </head>
 <body>
     <header><nav>
@@ -84,6 +84,7 @@
                             <option value="">ทุกสถานะ</option>
                             <option value="active">เปิดใช้งาน</option>
                             <option value="inactive">ระงับแล้ว</option>
+                            <option value="trash">ถังขยะ</option>
                         </select>
                         <button id="reload-members">โหลดใหม่</button>
                     </div>
@@ -94,6 +95,12 @@
         </section>
         <div id="message" role="status" aria-live="polite"></div>
     </main>
+    <dialog id="member-trash" aria-labelledby="trash-heading">
+        <h2 id="trash-heading"></h2>
+        <strong id="trash-name"></strong>
+        <p id="trash-info"></p>
+        <div class="bar"><button id="trash-cancel" autofocus>ยกเลิก</button><button id="trash-confirm"></button></div>
+    </dialog>
     <dialog id="member-editor">
         <h2 id="member-heading"></h2>
         <p id="member-help"></p>

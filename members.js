@@ -1,7 +1,8 @@
 'use strict';
 
 const Members = (() => {
-    const api = '/rest/v1/qr_members?select=id,display_name,active,created_at';
+    const api = '/rest/v1/qr_members?select=id,display_name,active,created_at,deleted_at';
+    const trash = el('member-trash');
     const dialog = el('member-editor'), input = el('member-value');
     const pin = el('member-code'), errorBox = el('member-error');
     pin.oninput = () => { errorBox.textContent = ''; };
@@ -101,7 +102,7 @@ const Members = (() => {
             const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
             body.key_hash = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
         }
-        const [saved] = await request(api + (row ? '&id=eq.' + row.id : ''), {
+        const [saved] = await request(api + (row ? '&id=eq.' + row.id + '&deleted_at=is.null' : ''), {
             token, body, method:row ? 'PATCH' : 'POST', headers:{Prefer:'return=representation'}
         });
         if (!saved) fail('ไม่พบผู้ใช้ กรุณาโหลดใหม่');
@@ -113,26 +114,68 @@ const Members = (() => {
         if (code) reveal(code, saved.display_name);
     }
 
+    function confirmTrash(row) {
+        const restore = !!row.deleted_at;
+        el('trash-heading').textContent = restore ? 'กู้คืนผู้ใช้นี้หรือไม่?' : 'ลบผู้ใช้นี้หรือไม่?';
+        el('trash-name').textContent = row.display_name;
+        el('trash-info').textContent = restore
+            ? 'บัญชีจะกลับมาในสถานะระงับ พร้อมประวัติ QR เดิม กดเปิดใช้งานเมื่อต้องการให้เข้าใช้ได้อีกครั้ง'
+            : 'บัญชีจะถูกย้ายไปถังขยะและเข้าใช้งานไม่ได้ทันที ประวัติ QR และรหัสเดิมจะยังอยู่ สามารถกู้คืนได้ภายหลัง';
+        const confirm = el('trash-confirm');
+        confirm.textContent = restore ? 'กู้คืน' : 'ย้ายไปถังขยะ';
+        confirm.className = restore ? 'primary' : 'danger';
+        confirm.onclick = () => {
+            trash.close();
+            return run(async () => {
+                const condition = restore ? 'eq.' + encodeURIComponent(row.deleted_at) : 'is.null';
+                const [saved] = await request(api + '&id=eq.' + row.id + '&deleted_at=' + condition, {
+                    token, method:'PATCH', headers:{Prefer:'return=representation'},
+                    body:{active:false, deleted_at:restore ? null : new Date().toISOString()}
+                });
+                if (!saved) fail('ข้อมูลผู้ใช้เปลี่ยนไป กรุณาโหลดรายการใหม่');
+                Object.assign(row, saved);
+                if (restore) filter.value = 'inactive';
+                draw();
+                notify(restore ? 'กู้คืนแล้ว บัญชียังระงับอยู่' : 'ย้ายผู้ใช้ไปถังขยะแล้ว');
+            });
+        };
+        trash.showModal();
+    }
+
+    el('trash-cancel').onclick = () => trash.close();
+    trash.onclose = () => {
+        el('trash-name').textContent = '';
+        el('trash-confirm').onclick = null;
+    };
+
     function draw() {
         list.replaceChildren();
-        const visible = rows.filter(r => r.display_name.toLowerCase().includes(search.value.trim().toLowerCase())
-            && (!filter.value || r.active === (filter.value === 'active')));
-        el('member-count').textContent = 'แสดง ' + visible.length + ' จาก ' + rows.length + ' บัญชี';
+        const deleted = filter.value === 'trash';
+        const group = rows.filter(r => !!r.deleted_at === deleted);
+        const visible = group.filter(r => r.display_name.toLowerCase().includes(search.value.trim().toLowerCase())
+            && (deleted || !filter.value || r.active === (filter.value === 'active')));
+        el('member-count').textContent = (deleted ? 'ถังขยะ • ' : '') + 'แสดง ' + visible.length + ' จาก ' + group.length + ' บัญชี';
         for (const row of visible) {
             const item = document.createElement('div');
             item.className = 'member-row';
             item.innerHTML = '<div class="identity"><strong></strong><small></small></div><span></span><div class="actions-row"></div>';
             item.querySelector('strong').textContent = row.display_name;
-            item.querySelector('small').textContent = 'เพิ่มเมื่อ ' + new Date(row.created_at).toLocaleDateString('th-TH');
+            item.querySelector('small').textContent = (deleted ? 'ลบเมื่อ ' : 'เพิ่มเมื่อ ') +
+                new Date(row.deleted_at || row.created_at).toLocaleDateString('th-TH');
             const status = item.querySelector('span');
             status.className = row.active ? 'status' : 'status inactive';
-            status.textContent = row.active ? 'เปิดใช้งาน' : 'ระงับแล้ว';
-            for (const label of ['แก้ชื่อ','ออกรหัสใหม่',row.active ? 'ระงับ' : 'เปิดใช้งาน']) {
+            status.textContent = deleted ? 'ลบแล้ว' : row.active ? 'เปิดใช้งาน' : 'ระงับแล้ว';
+            for (const label of deleted ? [] : ['แก้ชื่อ','ออกรหัสใหม่',row.active ? 'ระงับ' : 'เปิดใช้งาน']) {
                 const button = document.createElement('button');
                 button.textContent = label;
                 button.onclick = () => show(label, row);
                 item.lastChild.append(button);
             }
+            const action = document.createElement('button');
+            action.textContent = deleted ? 'กู้คืน' : 'ลบ';
+            action.className = deleted ? 'primary' : 'danger';
+            action.onclick = () => confirmTrash(row);
+            item.lastChild.append(action);
             list.append(item);
         }
     }
@@ -158,6 +201,7 @@ const Members = (() => {
             rows = [];
             search.value = filter.value = input.value = pin.value = '';
             dialog.close();
+            trash.close();
             el('member-heading').textContent = el('member-help').textContent = '';
             el('member-ok').onclick = null;
             draw();
