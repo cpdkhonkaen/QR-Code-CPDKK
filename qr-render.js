@@ -51,7 +51,8 @@ const QRRender = (() => {
         const font = Math.round(size * ({small:0.038,medium:0.052,large:0.068}[options.captionSize] || 0.052));
         const captionHeight = options.caption ? Math.ceil(font * 1.7) : 0;
         const area = size - captionHeight;
-        const pitch = Math.floor(area / (n + 8));
+        // Round down to whole pixels for every module, leaving the remainder at the edges.
+        const pitch = options.border === 'thin' ? Math.floor(area * 0.96 / n) : Math.floor(area / (n + 8));
         if (pitch < 1) throw new Error('กรุณาเลือกขนาดไฟล์ใหญ่ขึ้น');
         const width = n * pitch;
         const x0 = Math.floor((size-width)/2), y0 = Math.floor((area-width)/2);
@@ -89,7 +90,7 @@ const QRRender = (() => {
         }
         let mark;
         if (logo) {
-            const longest = Math.max(1,Math.round(width * options.logoSize * 0.48));
+            const longest = Math.max(1,Math.round(Math.min(size * options.logoSize, width * 0.30)));
             const w = Math.max(1,Math.round(longest*Math.min(1,logo.ratio)));
             const h = Math.max(1,Math.round(longest/Math.max(1,logo.ratio)));
             const x = x0+Math.floor((width-w)/2), y = y0+Math.floor((width-h)/2);

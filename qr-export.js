@@ -10,7 +10,7 @@ const QRExport = (() => {
     function options() {
         return {
             light:el('qrColorLight').value, dark:el('qrColorDark').value,
-            dots:el('dotsType').value, corners:el('cornersType').value,
+            dots:el('dotsType').value, corners:el('cornersType').value, border:el('qr-border').value,
             logoSize:Number(el('logoSize').value), caption:el('qrCaption').value.trim(),
             captionColor:el('qrCaptionColor').value, captionSize:el('qrCaptionSize').value
         };
