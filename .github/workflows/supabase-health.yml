@@ -1,0 +1,32 @@
+name: Supabase health
+on:
+  schedule:
+    # 07:17, 13:17, 19:17, 01:17 Thailand time
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/supabase-health.yml', 'logos.js']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public QR logo catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          key=$(sed -n "s/.*const apikey = '\(sb_publishable_[A-Za-z0-9_-]*\)';.*/\1/p" logos.js)
+          test -n "$key"
+          curl --fail --silent --show-error --max-time 20 --retry 2 \
+            --header "apikey: $key" --header 'Cache-Control: no-cache' \
+            'https://blrvpiyzdcghrkccrjqm.supabase.co/rest/v1/qr_logo_catalog?id=eq.1&select=id,revision&limit=1' \
+            | jq -e 'length == 1 and .[0].id == 1 and .[0].revision != null' >/dev/null
+          echo 'QR catalog is available.'
