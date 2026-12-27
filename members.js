@@ -3,6 +3,13 @@
 const Members = (() => {
     const api = '/rest/v1/qr_members?select=id,display_name,active,created_at';
     const dialog = el('member-editor'), input = el('member-value');
+    const pin = el('member-code'), errorBox = el('member-error');
+    pin.oninput = () => { errorBox.textContent = ''; };
+    el('random-code').onclick = () => {
+        pin.value = randomCode(Number(el('code-size').value));
+        errorBox.textContent = '';
+        pin.focus();
+    };
     const list = el('member-list'), search = el('member-search'), filter = el('member-filter');
     let rows = [];
 
@@ -22,23 +29,43 @@ const Members = (() => {
         input.value = edit ? name || '' : '';
         input.readOnly = false;
         input.hidden = !edit;
-        el('code-options').hidden = !!row && action !== 'ออกรหัสใหม่';
+        const issue = !row || action === 'ออกรหัสใหม่';
+        el('code-options').hidden = !issue;
+        pin.value = errorBox.textContent = '';
         el('code-size').value = '5';
         el('member-close').textContent = 'ยกเลิก';
         const ok = el('member-ok');
         ok.textContent = edit ? 'บันทึก' : 'ยืนยัน';
         ok.onclick = () => {
             if (edit && !input.value.trim()) return input.focus();
+            const code = issue ? pin.value.trim() : '';
+            if (issue && !/^[0-9]{5,12}$/.test(code)) {
+                errorBox.textContent = 'กรอกตัวเลข 5–12 หลัก หรือกดสุ่มรหัส';
+                return pin.focus();
+            }
             const body = edit ? {display_name:input.value.trim()} :
                 action === 'ออกรหัสใหม่' ? {} : {active:!row.active};
             dialog.close();
-            run(() => save(row, body, !row || action === 'ออกรหัสใหม่'));
+            return run(async () => {
+                try {
+                    await save(row, body, code);
+                } catch (error) {
+                    if (!issue || error.status !== 409) throw error;
+                    notify('');
+                    show(action, row);
+                    if (edit) input.value = body.display_name;
+                    errorBox.textContent = 'รหัสนี้มีผู้ใช้แล้ว กรุณากำหนดรหัสอื่น';
+                    pin.focus();
+                }
+            });
         };
         dialog.showModal();
         if (edit) input.focus();
+        else if (issue) pin.focus();
     }
 
     function reveal(code, name) {
+        pin.value = '';
         el('code-options').hidden = true;
         el('member-heading').textContent = 'รหัสเข้าใช้ของ ' + name;
         el('member-help').textContent = 'แสดงครั้งนี้เท่านั้น ส่งให้เจ้าของบัญชีเป็นการส่วนตัว ผู้ที่มีรหัสนี้สามารถเปิดประวัติได้';
@@ -69,23 +96,14 @@ const Members = (() => {
         return value;
     }
 
-    async function save(row, body, issue, retries = 4) {
-        let code;
-        if (issue) {
-            const size = Number(el('code-size').value);
-            if (!Number.isInteger(size) || size < 5 || size > 12) fail('กรุณาเลือกความยาวรหัส 5–12 ตัว');
-            code = randomCode(size);
+    async function save(row, body, code) {
+        if (code) {
             const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
             body.key_hash = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
         }
-        const response = await request(api + (row ? '&id=eq.' + row.id : ''), {
+        const [saved] = await request(api + (row ? '&id=eq.' + row.id : ''), {
             token, body, method:row ? 'PATCH' : 'POST', headers:{Prefer:'return=representation'}
-        }).catch(error => {
-            if (error.status === 409 && issue && retries) return null;
-            throw error;
         });
-        if (!response) return save(row, body, issue, retries - 1);
-        const [saved] = response;
         if (!saved) fail('ไม่พบผู้ใช้ กรุณาโหลดใหม่');
         if (row) Object.assign(row, saved);
         else rows.unshift(saved);
@@ -129,7 +147,7 @@ const Members = (() => {
     }
 
     el('member-close').onclick = () => dialog.close();
-    dialog.onclose = () => { if (!dialog.open) input.value = ''; };
+    dialog.onclose = () => { if (!dialog.open) input.value = pin.value = ''; };
     el('logos-tab').onclick = () => tab(false);
     el('users-tab').onclick = el('reload-members').onclick = reload;
     el('new-member').onclick = () => show('เพิ่มผู้ใช้');
@@ -138,7 +156,7 @@ const Members = (() => {
         open() { el('admin-tabs').hidden = false; tab(false); },
         clear() {
             rows = [];
-            search.value = filter.value = input.value = '';
+            search.value = filter.value = input.value = pin.value = '';
             dialog.close();
             el('member-heading').textContent = el('member-help').textContent = '';
             el('member-ok').onclick = null;
