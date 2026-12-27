@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="manage.css?v=7">
     <script src="logos.js" defer></script>
     <script src="session.js" defer></script>
-    <script src="manage.js?v=7" defer></script>
-    <script src="members.js?v=6" defer></script>
+    <script src="manage.js?v=8" defer></script>
+    <script src="members.js?v=7" defer></script>
 </head>
 <body>
     <header><nav>
@@ -23,14 +23,22 @@
     <main>
         <form id="login" class="card">
             <h1 id="login-title">เข้าสู่ระบบผู้ดูแล</h1>
+            <div id="profile" hidden>
+                <label for="qr_name">ชื่อ–นามสกุล</label>
+                <input id="qr_name" autocomplete="name" maxlength="80" required disabled>
+                <label for="qr_job">ตำแหน่ง</label>
+                <input id="qr_job" autocomplete="organization-title" maxlength="120" required disabled>
+                <label for="qr_group">กลุ่มงาน</label>
+                <input id="qr_group" maxlength="120" required disabled>
+            </div>
             <label for="email">อีเมล</label>
             <input id="email" type="email" autocomplete="username" required>
             <label for="password">รหัสผ่าน</label>
             <input id="password" type="password" autocomplete="current-password" required>
             <label id="remember-label"><input id="remember" type="checkbox"> จดจำฉันบนอุปกรณ์นี้</label>
-            <button class="primary" type="submit">เข้าสู่ระบบ</button>
+            <button id="login-submit" class="primary" type="submit">เข้าสู่ระบบ</button>
             <div class="bar"><button type="button" id="signup">สมัครสมาชิก</button><button type="button" id="recover">ลืมรหัสผ่าน</button></div>
-            <p id="advice" role="status">สมาชิกใหม่ต้องยืนยันอีเมลและรอผู้ดูแลอนุมัติ</p>
+            <p id="advice" role="status">ยืนยันอีเมลแล้วเข้าใช้งานได้ทันที</p>
             <details id="classic" hidden>
                 <summary>สมาชิกเดิม • ดูประวัติด้วยรหัสเดิม</summary>
                 <input type="password" id="old-code" placeholder="รหัสสมาชิกเดิม" autocomplete="off">
@@ -82,7 +90,7 @@
                 <div class="bar"><h1>จัดการผู้ใช้</h1><button id="new-member" hidden class="primary">＋ เพิ่มผู้ใช้</button></div>
                 <div class="card">
                     <div class="bar member-tools">
-                        <input id="member-search" type="search" placeholder="ค้นหาชื่อผู้ใช้" aria-label="ค้นหาผู้ใช้">
+                        <input id="member-search" type="search" placeholder="ค้นหาชื่อ อีเมล ตำแหน่ง หรือกลุ่มงาน" aria-label="ค้นหาผู้ใช้">
                         <select id="member-filter" aria-label="สถานะบัญชี">
                             <option value="">ทุกสถานะ</option>
                             <option value="active">เปิดใช้งาน</option>

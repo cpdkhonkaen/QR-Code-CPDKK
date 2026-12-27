@@ -145,24 +145,49 @@ if (embedded && !unified) {
 }
 
 const redirect = '?redirect_to=' + encodeURIComponent(new URL('manage.html', location.href).href);
-for (const action of ['signup','recover']) {
-    el(action).onclick = () => {
-        if (!el('email').reportValidity()) return;
-        const email = el('email').value.trim(), password = el('password').value;
-        const signup = action === 'signup';
-        if (signup && password.length < 8) return notify('กรอกรหัสผ่านอย่างน้อย 8 ตัวอักษรเพื่อสมัคร',true);
-        if (!confirm((signup ? 'สมัครสมาชิกด้วย ' : 'ส่งลิงก์ตั้งรหัสผ่านไปที่ ') + email + '?')) return;
-        run(async () => {
-            try {
-                await request('/auth/v1/' + action + redirect, {method:'POST', body:signup ? {email,password} : {email}});
-                el('password').value = '';
-                el('advice').textContent = signup ? 'ตรวจอีเมลเพื่อยืนยันบัญชี จากนั้นรอผู้ดูแลอนุมัติ' : 'ตรวจกล่องจดหมายเพื่อเปิดลิงก์ตั้งรหัสผ่าน';
-                notify('');
-            } catch {
-                fail('ส่งอีเมลไม่ได้ กรุณาตรวจอีเมล หรือติดต่อผู้ดูแลเพื่อตรวจ SMTP');
-            }
-        });
-    };
+const profileFields = [...el('profile').querySelectorAll('input')];
+function registration(enabled) {
+    el('profile').hidden = !enabled;
+    for (const field of profileFields) field.disabled = !enabled;
+    el('classic').hidden = el('remember-label').hidden = enabled || !unified;
+    el('recover').hidden = enabled;
+    el('signup').textContent = enabled ? 'กลับไปเข้าสู่ระบบ' : 'สมัครสมาชิก';
+    el('login-title').textContent = enabled ? 'สมัครสมาชิก' : unified ? 'เข้าสู่ระบบ' : 'เข้าสู่ระบบผู้ดูแล';
+    el('login-submit').textContent = enabled ? 'สมัครและรับอีเมลยืนยัน' : 'เข้าสู่ระบบ';
+    el('password').value = '';
+    el('password').autocomplete = enabled ? 'new-password' : 'current-password';
+    el('password').minLength = enabled ? 8 : 0;
+    el('password').placeholder = enabled ? 'อย่างน้อย 8 ตัวอักษร' : '';
+    el('advice').textContent = enabled ? 'กรอกข้อมูลให้ครบ ผู้ดูแลจะใช้ข้อมูลนี้ระบุเจ้าของ QR' : 'ยืนยันอีเมลแล้วเข้าใช้งานได้ทันที';
+    el(enabled ? 'qr_name' : 'email').focus();
+}
+el('signup').onclick = () => registration(el('profile').hidden);
+el('recover').onclick = () => sendEmail('recover');
+function sendEmail(action) {
+    if (!el('email').reportValidity()) return;
+    const email = el('email').value.trim(), password = el('password').value;
+    const signup = action === 'signup';
+    const data = {};
+    if (signup) for (const field of profileFields) {
+        if (!field.value.trim()) {
+            field.focus();
+            return notify('กรุณากรอกชื่อ ตำแหน่ง และกลุ่มงานให้ครบ', true);
+        }
+        data[field.id] = field.value.trim();
+    }
+    if (signup && password.length < 8) return notify('กรอกรหัสผ่านอย่างน้อย 8 ตัวอักษรเพื่อสมัคร',true);
+    if (!confirm((signup ? 'สมัครสมาชิกด้วย ' : 'ส่งลิงก์ตั้งรหัสผ่านไปที่ ') + email + '?')) return;
+    run(async () => {
+        try {
+            await request('/auth/v1/' + action + redirect, {method:'POST', body:signup ? {email,password,data} : {email}});
+            el('password').value = '';
+            if (signup) registration(false);
+            el('advice').textContent = signup ? 'เปิดลิงก์ยืนยันในอีเมล แล้วเข้าสู่ระบบได้ทันที' : 'ตรวจกล่องจดหมายเพื่อเปิดลิงก์ตั้งรหัสผ่าน';
+            notify('');
+        } catch {
+            fail('ส่งอีเมลไม่ได้ กรุณาตรวจอีเมล หรือติดต่อผู้ดูแลเพื่อตรวจ SMTP');
+        }
+    });
 }
 const enroll = access => request('/rest/v1/rpc/qr_enroll',{method:'POST',token:access,body:{}});
 
@@ -179,7 +204,7 @@ function handleEmailLink() {
             if (!accessToken) throw Error();
             if (fragment.get('type') === 'signup') {
                 await enroll(accessToken);
-                el('advice').textContent = 'ยืนยันอีเมลแล้ว รอผู้ดูแลอนุมัติ แล้วเข้าสู่ระบบที่หน้าสร้าง QR';
+                el('advice').textContent = 'ยืนยันอีเมลแล้ว กลับไปที่หน้าสร้าง QR เพื่อเข้าสู่ระบบได้เลย';
                 return notify('ยืนยันอีเมลแล้ว');
             }
             if (fragment.get('type') !== 'recovery') throw Error();
@@ -240,6 +265,7 @@ el('old-submit').onclick = () => run(async () => {
 });
 el('login').onsubmit = event => {
     event.preventDefault();
+    if (!el('profile').hidden) return sendEmail('signup');
     run(async () => {
         const email = el('email').value.trim(), password = el('password').value;
         el('password').value = '';
@@ -254,7 +280,7 @@ el('login').onsubmit = event => {
         }
         const account = await QrSession.profile(access);
         if (!account) {
-            el('advice').textContent = 'บัญชีรออนุมัติหรือถูกระงับ กรุณาติดต่อผู้ดูแล';
+            el('advice').textContent = 'บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแล';
             return notify('');
         }
         account.remember = el('remember').checked;

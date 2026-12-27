@@ -93,7 +93,7 @@ const DynamicQR = (() => {
         if (!saved) throw Error();
         return saved;
     }
-    function render(row) {
+    function render(row, owner) {
         const box = document.createElement('article');
         box.className = 'border-t py-3 flex flex-wrap gap-2 items-center';
         const info = document.createElement('div');
@@ -107,6 +107,12 @@ const DynamicQR = (() => {
         url.className = 'truncate text-slate-600';
         url.title = url.textContent = row.target;
         info.append(heading,url);
+        if (owner) {
+            const line = document.createElement('p');
+            line.className = 'text-xs text-emerald-800 break-words';
+            line.textContent = 'ผู้สร้าง • ' + [owner.display_name,owner.job_title,owner.work_group].filter(Boolean).join(' · ');
+            info.append(line);
+        }
         if (row.starts_at || row.ends_at) {
             info.append((row.starts_at ? date(row.starts_at) : 'ทันที') + ' – ' + (row.ends_at ? date(row.ends_at) : 'ไม่หมดอายุ'));
         }
@@ -151,10 +157,10 @@ const DynamicQR = (() => {
         const version = ++sequence;
         list.textContent = 'กำลังโหลด…';
         try {
-            const rows = await LogoLibrary.request(base+'?select=*&order=created_at.desc',{token:account.token});
+            const rows = await LogoLibrary.request(base+'?select=*'+(account.admin ? ',owner:qr_members(display_name,job_title,work_group)' : '')+'&order=created_at.desc',{token:account.token});
             if (version !== sequence) return;
             list.textContent = rows.length ? (account.admin ? 'ผู้ดูแลเห็นรายการของทุกบัญชี' : '') : 'ยังไม่มี Dynamic QR';
-            rows.forEach(render);
+            rows.forEach(row => render(row,row.owner));
         } catch { if (version === sequence) list.textContent = 'โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
     }
     el('dynamic-new').onclick = () => edit();
