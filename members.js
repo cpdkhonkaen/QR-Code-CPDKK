@@ -1,7 +1,7 @@
 'use strict';
 
 const Members = (() => {
-    const api = '/rest/v1/qr_members?select=id,display_name,active,created_at,deleted_at';
+    const api = '/rest/v1/qr_members?select=id,display_name,active,created_at,deleted_at,email,auth_id';
     const trash = el('member-trash');
     const dialog = el('member-editor'), input = el('member-value');
     const pin = el('member-code'), errorBox = el('member-error');
@@ -135,7 +135,7 @@ const Members = (() => {
         list.replaceChildren();
         const deleted = filter.value === 'trash';
         const group = rows.filter(r => !!r.deleted_at === deleted);
-        const visible = group.filter(r => r.display_name.toLowerCase().includes(search.value.trim().toLowerCase())
+        const visible = group.filter(r => (r.display_name+' '+(r.email||'')).toLowerCase().includes(search.value.trim().toLowerCase())
             && (deleted || !filter.value || r.active === (filter.value === 'active')));
         el('member-count').textContent = (deleted ? 'ถังขยะ • ' : '') + 'แสดง ' + visible.length + ' จาก ' + group.length + ' บัญชี';
         for (const row of visible) {
@@ -145,20 +145,40 @@ const Members = (() => {
             item.querySelector('strong').textContent = row.display_name;
             item.querySelector('small').textContent = (deleted ? 'ลบเมื่อ ' : 'เพิ่มเมื่อ ') +
                 new Date(row.deleted_at || row.created_at).toLocaleDateString('th-TH');
+            if (row.email) item.querySelector('small').textContent = row.email + ' · ' + item.querySelector('small').textContent;
             const status = item.querySelector('span');
             status.className = row.active ? 'status' : 'status inactive';
-            status.textContent = deleted ? 'ลบแล้ว' : row.active ? 'เปิดใช้งาน' : 'ระงับแล้ว';
-            for (const label of deleted ? [] : ['แก้ชื่อ','ออกรหัสใหม่',row.active ? 'ระงับ' : 'เปิดใช้งาน']) {
+            status.textContent = deleted ? 'ลบแล้ว' : row.active ? 'เปิดใช้งาน' : row.email ? 'รออนุมัติ / ระงับ' : 'ระงับแล้ว';
+            for (const label of deleted ? [] : row.id === managerId ? ['แก้ชื่อ'] : ['แก้ชื่อ',...(row.email ? [] : ['ออกรหัสใหม่']),row.active ? 'ระงับ' : row.email ? 'อนุมัติ' : 'เปิดใช้งาน']) {
                 const button = document.createElement('button');
                 button.textContent = label;
                 button.onclick = () => show(label, row);
                 item.lastChild.append(button);
             }
+            if (row.auth_id && !deleted) {
+                const options = document.createElement('select');
+                options.add(new Option('ย้ายประวัติเดิม…',''));
+                for (const old of rows.filter(r => !r.email && !r.deleted_at)) {
+                    options.add(new Option(old.display_name + ' · ' + old.id.slice(0,8),old.id));
+                }
+                options.onchange = () => {
+                    const legacy = options.value, label = options.selectedOptions[0].text;
+                    options.value = '';
+                    if (!legacy || !confirm('ตรวจสอบเจ้าของแล้วใช่ไหม? ย้ายประวัติทั้งหมดของ ' + label + ' ให้ ' + row.email + ' พร้อมอนุมัติและย้ายบัญชีเดิมไปถังขยะ')) return;
+                    run(async () => {
+                        await request('/rest/v1/rpc/qr_migrate_member',{token,method:'POST',body:{legacy,recipient:row.id}});
+                        rows = await request(api + '&order=created_at.desc',{token});
+                        draw();
+                        notify('ย้ายประวัติแล้ว');
+                    });
+                };
+                if (options.length > 1) item.lastChild.append(options);
+            }
             const action = document.createElement('button');
             action.textContent = deleted ? 'กู้คืน' : 'ลบ';
             action.className = deleted ? 'primary' : 'danger';
             action.onclick = () => confirmTrash(row);
-            item.lastChild.append(action);
+            if (row.id !== managerId) item.lastChild.append(action);
             list.append(item);
         }
     }

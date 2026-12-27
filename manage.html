@@ -6,10 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=6">
+    <link rel="stylesheet" href="manage.css?v=7">
     <script src="logos.js" defer></script>
-    <script src="manage.js?v=6" defer></script>
-    <script src="members.js?v=5" defer></script>
+    <script src="session.js" defer></script>
+    <script src="manage.js?v=7" defer></script>
+    <script src="members.js?v=6" defer></script>
 </head>
 <body>
     <header><nav>
@@ -22,22 +23,25 @@
     <main>
         <form id="login" class="card">
             <h1 id="login-title">เข้าสู่ระบบผู้ดูแล</h1>
-            <label for="password" id="password-label">รหัสผ่าน</label>
-            <input id="password" type="password" autocapitalize="none" autocorrect="off" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแล" required>
+            <label for="email">อีเมล</label>
+            <input id="email" type="email" autocomplete="username" required>
+            <label for="password">รหัสผ่าน</label>
+            <input id="password" type="password" autocomplete="current-password" required>
+            <label id="remember-label"><input id="remember" type="checkbox"> จดจำฉันบนอุปกรณ์นี้</label>
             <button class="primary" type="submit">เข้าสู่ระบบ</button>
-            <details id="admin-recovery">
-                <summary>ผู้ดูแล • ตั้งรหัสผ่านครั้งแรก / ลืมรหัสผ่าน</summary>
-                <p>รับลิงก์ยืนยันทางอีเมลสำนักงาน แล้วเปิดลิงก์เพื่อตั้งรหัสผ่านบนเว็บนี้</p>
-                <button type="button" id="send-link">ส่งลิงก์ไปที่อีเมลสำนักงาน</button>
-                <p id="link-result" role="status"></p>
-                <button type="button" id="legacy" hidden>เข้าสู่เมนูประวัติและตั้งค่าเดิม</button>
+            <div class="bar"><button type="button" id="signup">สมัครสมาชิก</button><button type="button" id="recover">ลืมรหัสผ่าน</button></div>
+            <p id="advice" role="status">สมาชิกใหม่ต้องยืนยันอีเมลและรอผู้ดูแลอนุมัติ</p>
+            <details id="classic" hidden>
+                <summary>สมาชิกเดิม • ดูประวัติด้วยรหัสเดิม</summary>
+                <input type="password" id="old-code" placeholder="รหัสสมาชิกเดิม" autocomplete="off">
+                <button type="button" id="old-submit">เปิดประวัติเดิม</button>
             </details>
             <a href="./">← กลับไปสร้าง QR Code</a>
         </form>
         <form id="setup" class="card" hidden>
             <div class="eyebrow">ยืนยันอีเมลแล้ว</div>
-            <h1>ตั้งรหัสผ่านจัดการโลโก้</h1>
-            <p>ใช้รหัสใหม่ที่ต่างจากรหัส ADMIN เดิม ครั้งต่อไปใช้รหัสนี้เพียงอย่างเดียว</p>
+            <h1>ตั้งรหัสผ่านใหม่</h1>
+            <p>ตั้งรหัสผ่านอย่างน้อย 8 ตัวอักษร</p>
             <label for="new-password">รหัสผ่านใหม่</label>
             <input id="new-password" type="password" autocomplete="new-password" required>
             <label for="repeat-password">ยืนยันรหัสผ่านใหม่</label>
@@ -75,7 +79,7 @@
             </div>
             </section>
             <section id="users-page" hidden>
-                <div class="bar"><h1>จัดการผู้ใช้</h1><button id="new-member" class="primary">＋ เพิ่มผู้ใช้</button></div>
+                <div class="bar"><h1>จัดการผู้ใช้</h1><button id="new-member" hidden class="primary">＋ เพิ่มผู้ใช้</button></div>
                 <div class="card">
                     <div class="bar member-tools">
                         <input id="member-search" type="search" placeholder="ค้นหาชื่อผู้ใช้" aria-label="ค้นหาผู้ใช้">

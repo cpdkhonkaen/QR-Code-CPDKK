@@ -11,12 +11,13 @@ const QrHistory = (() => {
 
     function api(account, path, method = 'GET', body) {
         return LogoLibrary.request(path, {
-            method, body, headers:{'x-qr-member':account.code, Prefer:'return=representation'}
+            method, body, token:account.token, headers:{...(account.code ? {'x-qr-member':account.code} : {}), Prefer:'return=representation'}
         });
     }
 
     function setUser(account) {
         user = account;
+        DynamicQR.reset(account);
         sequence++;
         clearTimeout(timer);
         if (observer) observer.disconnect();
@@ -30,10 +31,7 @@ const QrHistory = (() => {
         switchTab('create');
     }
 
-    byId('member-logout').onclick = () => {
-        setUser(null);
-        location.reload();
-    };
+    byId('member-logout').onclick = QrSession.logout;
 
     function snapshot(format, payload) {
         result.textContent = '';
@@ -198,10 +196,10 @@ const QrHistory = (() => {
         status.textContent = 'กำลังโหลด…';
         const query = search.value.trim();
         try {
-            const [self] = await api(user, members);
+            const [self] = await api(user, members + "&active=is.true&id=eq." + user.id);
             if (id !== sequence) return;
             if (!self) {
-                setUser(null);
+                QrSession.start(null);
                 return Swal.fire('รหัสใช้ไม่ได้แล้ว กรุณาติดต่อผู้ดูแล');
             }
             const rows = await api(user, history + 'id,title,kind,format,created_at,destination_url&order=created_at.desc,id.desc&limit=21&offset=' +
@@ -215,7 +213,7 @@ const QrHistory = (() => {
             if (id === sequence) status.textContent = 'โหลดประวัติไม่ได้ กรุณาลองใหม่';
         }
     }
-    byId('nav-mine').onclick = () => { switchTab('mine'); load(); };
+    byId('nav-mine').onclick = () => { switchTab('mine'); load(); DynamicQR.load(); };
     byId('my-refresh').onclick = () => load();
     more.onclick = () => load(true);
     search.oninput = () => {

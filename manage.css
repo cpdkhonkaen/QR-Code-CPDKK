@@ -4,7 +4,7 @@
 #admin-tabs [aria-pressed="true"] { background:white; color:var(--green); box-shadow:0 1px 4px #15362618 }
 .member-tools { flex-wrap:wrap }
 .member-tools input { flex:1; min-width:145px }
-.member-tools select, #member-editor select { color:inherit; background:white; font:inherit; padding:8px; border:1px solid var(--line); border-radius:10px; min-height:42px }
+.member-tools select, .actions-row select, #member-editor select { max-width:220px; color:inherit; background:white; font:inherit; padding:8px; border:1px solid var(--line); border-radius:10px; min-height:42px }
 .member-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-top:1px solid var(--line); padding:15px 0 }
 .member-row .identity { flex:1; min-width:120px; overflow-wrap:anywhere }
 .member-row small { display:block; color:#526776 }
@@ -106,3 +106,7 @@ dialog strong { overflow-wrap:anywhere }
     .actions { gap:6px; justify-content:space-between }
     .actions button { font-size:13px; padding:7px }
 }
+
+#remember { width:auto; min-height:0; vertical-align:middle }
+#login .bar { margin:12px 0; flex-wrap:wrap }
+.identity { overflow-wrap:anywhere }
