@@ -51,6 +51,7 @@ function clearUpload() {
 }
 
 async function signOut() {
+    Members.clear();
     const old = token;
     token = revision = null;
     files = original = [];
@@ -111,6 +112,7 @@ async function showManager() {
     }
     el('login').hidden = el('setup').hidden = true;
     el('manager').hidden = el('logout').hidden = false;
+    Members.open();
     notify('เข้าสู่ระบบแล้ว');
 }
 

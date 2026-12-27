@@ -9,6 +9,7 @@ const LogoLibrary = (() => {
 
     async function request(path, { method = 'GET', token, body, headers = {} } = {}) {
         const options = { method, headers: { apikey, ...headers }, signal: AbortSignal.timeout(25000) };
+        if (headers['x-qr-member']) options.cache = 'no-store';
         if (token) options.headers.Authorization = 'Bearer ' + token;
         if (body instanceof Blob) {
             options.body = body;

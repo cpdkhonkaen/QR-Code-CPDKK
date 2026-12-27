@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
-    <title>จัดการโลโก้ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=2">
+    <title>จัดการระบบ | QR Code CPDKK</title>
+    <link rel="stylesheet" href="manage.css?v=4">
     <script src="logos.js" defer></script>
-    <script src="manage.js?v=3" defer></script>
+    <script src="manage.js?v=4" defer></script>
+    <script src="members.js?v=1" defer></script>
 </head>
 <body>
     <header><nav>
@@ -21,7 +22,7 @@
     <main>
         <form id="login" class="card">
             <div class="eyebrow">สำหรับผู้ดูแล</div>
-            <h1>จัดการโลโก้แบรนด์</h1>
+            <h1>เข้าสู่ระบบผู้ดูแล</h1>
             <label for="password">รหัสผ่าน</label>
             <input id="password" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแล" required>
             <button class="primary" type="submit">เข้าสู่ระบบ</button>
@@ -46,6 +47,11 @@
         </form>
         <section id="manager" hidden>
             <a href="./">← กลับไปสร้าง QR Code</a>
+            <div id="admin-tabs" hidden>
+                <button id="logos-tab" aria-pressed="true" aria-controls="logo-page">จัดการโลโก้</button>
+                <button id="users-tab" aria-pressed="false" aria-controls="users-page">จัดการผู้ใช้</button>
+            </div>
+            <section id="logo-page">
             <h1>จัดการโลโก้แบรนด์</h1>
             <div class="layout">
                 <form id="add" class="card">
@@ -68,9 +74,32 @@
                     <div class="actions"><button id="reset">ยกเลิกการแก้ไข</button><button class="primary" id="save">บันทึกชื่อและลำดับ</button></div>
                 </section>
             </div>
+            </section>
+            <section id="users-page" hidden>
+                <div class="bar"><h1>จัดการผู้ใช้</h1><button id="new-member" class="primary">＋ เพิ่มผู้ใช้</button></div>
+                <div class="card">
+                    <div class="bar member-tools">
+                        <input id="member-search" type="search" placeholder="ค้นหาชื่อผู้ใช้" aria-label="ค้นหาผู้ใช้">
+                        <select id="member-filter" aria-label="สถานะบัญชี">
+                            <option value="">ทุกสถานะ</option>
+                            <option value="active">เปิดใช้งาน</option>
+                            <option value="inactive">ระงับแล้ว</option>
+                        </select>
+                        <button id="reload-members">โหลดใหม่</button>
+                    </div>
+                    <p id="member-count" role="status"></p>
+                    <div id="member-list"></div>
+                </div>
+            </section>
         </section>
         <div id="message" role="status" aria-live="polite"></div>
     </main>
+    <dialog id="member-editor">
+        <h2 id="member-heading"></h2>
+        <p id="member-help"></p>
+        <input id="member-value" maxlength="80" aria-label="ชื่อผู้ใช้หรือรหัสที่ออกให้" autocomplete="off">
+        <div class="bar"><button id="member-close">ยกเลิก</button><button class="primary" id="member-ok">บันทึก</button></div>
+    </dialog>
     <dialog id="confirm">
         <h2>ลบโลโก้ออกจากคลัง?</h2>
         <img id="deleting" alt="รูปที่จะลบ">

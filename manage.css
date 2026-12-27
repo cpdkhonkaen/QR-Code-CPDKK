@@ -1,4 +1,28 @@
 * { box-sizing:border-box }
+#admin-tabs { display:flex; margin:20px 0 8px; padding:4px; background:#e1ede8; border-radius:13px; width:fit-content }
+#admin-tabs button { background:transparent; border:0; padding-inline:18px }
+#admin-tabs [aria-pressed="true"] { background:white; color:var(--green); box-shadow:0 1px 4px #15362618 }
+.member-tools { flex-wrap:wrap }
+.member-tools input { flex:1; min-width:145px }
+.member-tools select, #member-editor select { color:inherit; background:white; font:inherit; padding:8px; border:1px solid var(--line); border-radius:10px; min-height:42px }
+.member-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-top:1px solid var(--line); padding:15px 0 }
+.member-row .identity { flex:1; min-width:120px; overflow-wrap:anywhere }
+.member-row small { display:block; color:#526776 }
+.member-row .status { padding:4px 10px; border-radius:20px; background:#e4f8ed; color:#05623d; font-size:13px }
+.member-row .inactive { background:#f1f2f5; color:#596271 }
+.member-row .actions-row { display:flex; gap:6px; flex-wrap:wrap }
+#member-editor { text-align:left }
+#member-editor select { width:100% }
+#member-editor .bar { margin-top:20px }
+#member-error { color:#a21f30 }
+@media(max-width:600px){
+    .member-row .actions-row { width:100% }
+    .member-row button { flex:1 }
+    .member-tools input { flex-basis:100% }
+    .member-tools select { flex:1 }
+    #admin-tabs button { flex:1 }
+    #admin-tabs { width:100% }
+}
 [hidden], #message:empty { display:none !important }
 :root { font:15px/1.6 "Leelawadee UI",Tahoma,sans-serif; color:#24384b; background:#f3f8f6; --green:#047857; --line:#d9e5e2 }
 body, h1, h2, ol { margin:0 }
