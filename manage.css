@@ -111,3 +111,17 @@ dialog strong { overflow-wrap:anywhere }
 #admin-tabs { flex-wrap:wrap; max-width:100% }
 #admin-tabs button { padding-inline:12px }
 #admin-password { max-width:480px; margin:16px auto }
+
+#usage-page .bar { flex-wrap:wrap }
+.usage-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px }
+.usage-grid .bar { margin-top:18px; font-size:17px }
+.usage-grid b { color:var(--green) }
+.usage-grid progress { width:100%; height:16px; accent-color:var(--green); display:block; margin:8px 0 }
+.usage-grid article.warn b { color:#a44209 }
+.usage-grid article.warn progress { accent-color:#c4560c }
+.usage-grid p { margin-bottom:0 }
+#usage-page small { color:#526776 }
+.usage-detail { margin-top:16px }
+.usage-detail dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr)); gap:14px }
+.usage-detail dt { color:#526776; font-size:14px }
+.usage-detail dd { margin:4px 0 0; font-size:16px; font-weight:bold }

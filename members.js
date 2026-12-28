@@ -7,14 +7,48 @@ const Members = (() => {
     const list = el('member-list'), search = el('member-search'), filter = el('member-filter');
     let rows = [];
 
-    function tab(users, password = false) {
+    function tab(page) {
         el('admin-password').reset();
-        el('password-page').hidden = !password;
-        el('password-tab').setAttribute('aria-pressed', String(password));
-        el('users-page').hidden = !users;
-        el('logo-page').hidden = users || password;
-        el('users-tab').setAttribute('aria-pressed', String(users));
-        el('logos-tab').setAttribute('aria-pressed', String(!users && !password));
+        for (const button of el('admin-tabs').querySelectorAll('button')) {
+            const selected = button.id === page + '-tab';
+            el(button.getAttribute('aria-controls')).hidden = !selected;
+            button.setAttribute('aria-pressed', String(selected));
+        }
+    }
+
+    const number = value => value.toLocaleString('th-TH',{maximumFractionDigits:2});
+    const mb = bytes => bytes > 0 && bytes < 10000 ? '< 0.01 MB' : number(bytes/1e6) + ' MB';
+    function meter(id, bytes, limit, label) {
+        const percent = bytes / limit * 100;
+        const bar = el(id + '-bar');
+        bar.value = Math.min(100,percent);
+        bar.closest('article').classList.toggle('warn',percent >= 80);
+        el(id + '-used').textContent = mb(bytes) + ' / ' + label;
+        el(id + '-pct').textContent = (percent > 0 && percent < 0.01 ? '< 0.01' : number(percent)) + '%';
+    }
+    function usage() {
+        tab('usage');
+        el('usage-data').hidden = true;
+        el('usage-status').textContent = 'กำลังอ่านข้อมูล…';
+        run(async () => {
+            try {
+                const report = await request('/rest/v1/rpc/qr_admin_usage',{method:'POST',token,body:{}});
+                meter('db',report.database,500e6,'500 MB');
+                meter('files',report.storage,1e9,'1 GB');
+                const available = 500e6 - report.database;
+                el('db-free').textContent = (available >= 0 ? 'เหลือ ' : 'เกินโควตา ') + mb(Math.abs(available));
+                el('used-history').textContent = number(report.history_count) + ' รายการ · ' + mb(report.history);
+                el('used-logos').textContent = number(report.logo_count) + ' ไฟล์ · ' + mb(report.logos);
+                el('used-dynamic').textContent = number(report.dynamic_count) + ' รายการ';
+                el('used-members').textContent = number(report.members) + ' บัญชี';
+                el('usage-status').textContent = 'อัปเดต ' + new Date(report.as_of).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}) + ' น. (เวลาไทย)';
+                el('usage-data').hidden = false;
+                notify('');
+            } catch (error) {
+                el('usage-status').textContent = 'โหลดข้อมูลไม่ได้ กรุณากดโหลดใหม่';
+                throw error;
+            }
+        });
     }
 
     function show(action, row) {
@@ -135,7 +169,7 @@ const Members = (() => {
     }
 
     function reload() {
-        tab(true);
+        tab('users');
         run(async () => {
             rows = await request(api + '&order=created_at.desc', {token});
             draw();
@@ -145,21 +179,24 @@ const Members = (() => {
 
     el('member-close').onclick = () => dialog.close();
     dialog.onclose = () => { if (!dialog.open) input.value = ''; };
-    el('password-tab').onclick = () => tab(false, true);
-    el('logos-tab').onclick = () => tab(false);
+    el('usage-tab').onclick = el('usage-reload').onclick = usage;
+    el('password-tab').onclick = () => tab('password');
+    el('logos-tab').onclick = () => tab('logos');
     el('users-tab').onclick = el('reload-members').onclick = reload;
     search.oninput = filter.onchange = draw;
     return {
-        open() { el('admin-tabs').hidden = false; tab(false); },
+        open() { el('admin-tabs').hidden = false; tab('logos'); },
         clear() {
             rows = [];
+            el('usage-data').hidden = true;
+            el('usage-status').textContent = '';
             search.value = filter.value = input.value = '';
             dialog.close();
             trash.close();
             el('member-heading').textContent = el('member-help').textContent = '';
             el('member-ok').onclick = null;
             draw();
-            tab(false);
+            tab('logos');
             el('admin-tabs').hidden = true;
         }
     };

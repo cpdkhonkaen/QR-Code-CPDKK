@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=9">
+    <link rel="stylesheet" href="manage.css?v=10">
     <script src="logos.js?v=2" defer></script>
     <script src="session.js" defer></script>
     <script src="manage.js?v=11" defer></script>
-    <script src="members.js?v=10" defer></script>
+    <script src="members.js?v=11" defer></script>
 </head>
 <body>
     <header><nav>
@@ -56,8 +56,46 @@
             <div id="admin-tabs" hidden>
                 <button id="logos-tab" aria-pressed="true" aria-controls="logo-page">โลโก้แบรนด์</button>
                 <button id="users-tab" aria-pressed="false" aria-controls="users-page">จัดการผู้ใช้</button>
+                <button id="usage-tab" aria-pressed="false" aria-controls="usage-page">การใช้งาน Supabase</button>
                 <button id="password-tab" aria-pressed="false" aria-controls="password-page">รหัสผ่าน Admin</button>
             </div>
+            <section id="usage-page" hidden>
+                <div class="bar">
+                    <h1>การใช้งาน Supabase</h1>
+                    <button id="usage-reload">โหลดใหม่</button>
+                </div>
+                <span class="eyebrow">CPDKK Smart Office · Free</span>
+                <p id="usage-status" role="status"></p>
+                <div id="usage-data" hidden>
+                    <div class="usage-grid">
+                        <article class="card">
+                            <h2>ฐานข้อมูลทั้งโปรเจกต์</h2>
+                            <div class="bar"><strong id="db-used"></strong><b id="db-pct"></b></div>
+                            <progress id="db-bar" max="100" aria-label="พื้นที่ฐานข้อมูลที่ใช้"></progress>
+                            <small id="db-free"></small>
+                            <p>รวมทุกฐานข้อมูลในโปรเจกต์ รวมถึงภาพ QR ที่บันทึกในประวัติ</p>
+                        </article>
+                        <article class="card">
+                            <h2>ไฟล์ใน Storage</h2>
+                            <div class="bar"><strong id="files-used"></strong><b id="files-pct"></b></div>
+                            <progress id="files-bar" max="100" aria-label="สัดส่วนไฟล์เทียบกับโควตาองค์กร"></progress>
+                            <small>เทียบกับโควตา 1 GB ที่ใช้ร่วมกันทั้งองค์กร</small>
+                            <p>นับไฟล์ทุกคลังในโปรเจกต์นี้เท่านั้น ยอดรวมองค์กรอาจสูงกว่า</p>
+                        </article>
+                    </div>
+                    <section class="card usage-detail">
+                        <h2>เฉพาะเว็บ QR Code CPDKK</h2>
+                        <dl>
+                            <div><dt>ประวัติ QR</dt><dd id="used-history"></dd></div>
+                            <div><dt>โลโก้แบรนด์</dt><dd id="used-logos"></dd></div>
+                            <div><dt>Dynamic QR</dt><dd id="used-dynamic"></dd></div>
+                            <div><dt>บัญชีสมาชิก</dt><dd id="used-members"></dd></div>
+                        </dl>
+                        <small>พื้นที่ตารางประวัติรวมดัชนีและพื้นที่ที่ฐานข้อมูลยังเก็บไว้หลังลบรายการ ยอดประวัติและโลโก้รวมอยู่ในตัวเลขด้านบนแล้ว</small>
+                    </section>
+                </div>
+                <p><a href="https://supabase.com/dashboard/org/cdsubwgoslvntfazuimu/usage" target="_blank" rel="noopener noreferrer">ดูโควตารวมองค์กร ปริมาณรับส่งข้อมูล และผู้ใช้รายเดือนใน Supabase ↗</a></p>
+            </section>
             <section id="password-page" hidden>
                 <form id="admin-password" class="card">
                     <h1>เปลี่ยนรหัสผ่าน Admin</h1>
