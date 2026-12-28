@@ -44,7 +44,7 @@ const QRExport = (() => {
         status.classList.remove('text-amber-800');
         buttons.forEach(b => b.disabled = true);
         el('qr-empty-state').classList.toggle('hidden',!!data);
-        el('tracking-notice').classList.toggle('hidden',!(data && el('setting-tracking')?.checked));
+        el('tracking-notice').classList.toggle('hidden',!data);
         if (!source) logoCache = null;
         if (!data) { preview.replaceChildren(); return; }
         timer = setTimeout(async () => {
@@ -82,6 +82,21 @@ const QRExport = (() => {
         },120);
     }
 
+    // The save trigger and download request share an ID to avoid double counting.
+    async function countExport(kind, ext, entry) {
+        const event_key = crypto.randomUUID();
+        if (entry) entry.data.export_key = event_key;
+        const record = () => LogoLibrary.request('/rest/v1/rpc/qr_record_export',{
+            method:'POST', token:QrSession.account?.token, keepalive:true,
+            body:{event_key,qr_kind:kind,file_type:ext}
+        });
+        try { await record(); }
+        catch (err) {
+            if (err.status && err.status < 500) throw err;
+            await record();
+        }
+    }
+
     function download(ext) {
         const job = prepared;
         if (!job || job.data !== getQRData() || job.source !== uploadedLogo ||
@@ -101,6 +116,7 @@ const QRExport = (() => {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href),60000);
+        countExport(kind,ext,entry).catch(() => console.warn('บันทึกสถิติ QR ไม่สำเร็จ'));
         if (entry) return QrHistory.save(entry,readLogo(job.png));
         return Toast.fire({icon:'success',title:'ดาวน์โหลด '+ext.toUpperCase()+' '+job.resolution+' × '+job.resolution+' px'});
     }

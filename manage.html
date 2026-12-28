@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=11">
+    <link rel="stylesheet" href="manage.css?v=12">
     <script src="logos.js?v=2" defer></script>
     <script src="session.js" defer></script>
     <script src="manage.js?v=11" defer></script>
-    <script src="members.js?v=12" defer></script>
+    <script src="members.js?v=13" defer></script>
 </head>
 <body>
     <header><nav>
@@ -56,9 +56,37 @@
             <div id="admin-tabs" hidden>
                 <button id="logos-tab" aria-pressed="true" aria-controls="logo-page">โลโก้แบรนด์</button>
                 <button id="users-tab" aria-pressed="false" aria-controls="users-page">จัดการผู้ใช้</button>
+                <button id="exports-tab" aria-pressed="false" aria-controls="exports-page">ประวัติการสร้าง QR</button>
                 <button id="usage-tab" aria-pressed="false" aria-controls="usage-page">การใช้งาน Supabase</button>
                 <button id="password-tab" aria-pressed="false" aria-controls="password-page">รหัสผ่าน Admin</button>
             </div>
+            <section id="exports-page" hidden>
+                <div class="bar"><h1>ประวัติการสร้าง QR</h1><button id="exports-refresh">โหลดใหม่</button></div>
+                <p>นับทุกครั้งที่กดดาวน์โหลด PNG หรือ SVG จากหน้าสร้าง QR ยอดสะสมยังอยู่เมื่อลบหรือล้างประวัติส่วนตัว</p>
+                <div class="cleanup-tools">
+                    <label>ปี พ.ศ.<select id="exports-year"><option value="0">ทุกปี</option></select></label>
+                    <label>เดือน<select id="exports-month" disabled><option value="0">ทุกเดือน</option></select></label>
+                </div>
+                <p role="status" id="exports-status"></p>
+                <div id="exports-result" hidden>
+                    <div class="export-counts">
+                        <div>ยอดรวมในช่วงที่เลือก<strong id="exports-total"></strong></div>
+                        <div>เข้าสู่ระบบ<strong id="exports-members"></strong></div>
+                        <div>ไม่ได้เข้าสู่ระบบ<strong id="exports-guests"></strong></div>
+                    </div>
+                    <p id="exports-prior"></p>
+                    <div class="export-table">
+                        <table><thead><tr><th>วันและเวลา (ไทย)</th><th>ผู้สร้าง</th><th>ประเภท QR</th><th>ไฟล์</th></tr></thead>
+                        <tbody id="exports-list"></tbody></table>
+                    </div>
+                    <div class="bar export-pages">
+                        <button id="exports-prev">ก่อนหน้า</button>
+                        <span id="exports-range"></span>
+                        <button id="exports-next">ถัดไป</button>
+                    </div>
+                    <p>สถิติไม่เก็บชื่อ อีเมล ภาพ หรือเนื้อหา QR และไม่นับการดาวน์โหลดซ้ำจากหน้าประวัติ</p>
+                </div>
+            </section>
             <section id="usage-page" hidden>
                 <div class="bar">
                     <h1>การใช้งาน Supabase</h1>
@@ -86,7 +114,7 @@
                     <section class="card usage-detail">
                         <h2>เฉพาะเว็บ QR Code CPDKK</h2>
                         <dl>
-                            <div><dt>ประวัติ QR</dt><dd id="used-history"></dd></div>
+                            <div><dt>ประวัติ QR ที่ยังเก็บอยู่</dt><dd id="used-history"></dd></div>
                             <div><dt>โลโก้แบรนด์</dt><dd id="used-logos"></dd></div>
                             <div><dt>Dynamic QR</dt><dd id="used-dynamic"></dd></div>
                             <div><dt>บัญชีสมาชิก</dt><dd id="used-members"></dd></div>
@@ -96,7 +124,7 @@
                 </div>
                 <section class="card cleanup">
                     <h2>ล้างประวัติ QR ของทุกบัญชี</h2>
-                    <p>เลือกเดือนหรือทั้งปีตามวันที่สร้าง (เวลาไทย) ระบบจะข้ามรายการติดดาว และเก็บบัญชี โลโก้ และลิงก์ Dynamic QR ไว้</p>
+                    <p>เลือกเดือนหรือทั้งปีตามวันที่สร้าง (เวลาไทย) ระบบจะข้ามรายการติดดาว เก็บยอดสถิติ บัญชี โลโก้ และลิงก์ Dynamic QR ไว้</p>
                     <div class="cleanup-tools">
                         <label>ปี พ.ศ.<select id="clean-year"></select></label>
                         <label>ช่วงเวลา<select id="clean-month"></select></label>

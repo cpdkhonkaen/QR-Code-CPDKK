@@ -37,6 +37,57 @@ const Members = (() => {
     }
     cleanMonth.add(new Option('ทั้งปี',0));
     cleanMonth.value = String(part('month'));
+    const yearFilter = el('exports-year'), monthFilter = el('exports-month');
+    const exportRows = el('exports-list');
+    const kinds = {url:'เว็บไซต์',text:'ข้อความ',wifi:'Wi-Fi',phone:'เบอร์โทร',email:'อีเมล',promptpay:'พร้อมเพย์'};
+    for (const option of cleanYear.options) yearFilter.add(option.cloneNode(true));
+    for (const option of cleanMonth.options) if (+option.value) monthFilter.add(option.cloneNode(true));
+    let offset = 0;
+    function report(skip = 0) {
+        tab('exports');
+        monthFilter.disabled = yearFilter.value === '0';
+        if (monthFilter.disabled) monthFilter.value = '0';
+        el('exports-result').hidden = true;
+        el('exports-status').textContent = 'กำลังโหลดสถิติ…';
+        run(async () => {
+            try {
+                const stats = await request('/rest/v1/rpc/qr_export_report',{
+                    method:'POST',token,body:{yr:+yearFilter.value,mo:+monthFilter.value,skip_rows:skip}
+                });
+                offset = skip;
+                const total = stats.members + stats.guests;
+                const dated = total - stats.prior;
+                el('exports-total').textContent = number(total);
+                el('exports-members').textContent = number(stats.members);
+                el('exports-guests').textContent = number(stats.guests);
+                el('exports-prior').textContent = stats.prior ?
+                    'ยอดรวมมีประวัติสมาชิกเดิมที่ลบไปแล้ว ' + stats.prior + ' รายการที่ไม่ทราบวันที่ จึงไม่แสดงในตารางและยอดรายเดือนหรือรายปี' : '';
+                exportRows.replaceChildren();
+                for (const event of stats.records) {
+                    const tr = exportRows.insertRow();
+                    tr.insertCell().textContent = new Date(event.created_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});
+                    tr.insertCell().textContent = event.signed_in ? 'สมาชิก' : 'ผู้ใช้ทั่วไป';
+                    tr.insertCell().textContent = kinds[event.kind] || event.kind;
+                    tr.insertCell().textContent = event.format.toUpperCase();
+                }
+                const end = skip + stats.records.length;
+                el('exports-range').textContent = stats.records.length ?
+                    number(skip+1)+'–'+number(end)+' จาก '+number(dated) : 'ไม่มีรายการในช่วงนี้';
+                el('exports-prev').disabled = skip === 0;
+                el('exports-next').disabled = end >= dated;
+                el('exports-result').hidden = false;
+                el('exports-status').textContent = '';
+                notify('');
+            } catch (err) {
+                el('exports-status').textContent = 'โหลดสถิติไม่ได้ กรุณาลองอีกครั้ง';
+                throw err;
+            }
+        });
+    }
+    yearFilter.onchange = monthFilter.onchange = el('exports-tab').onclick =
+        el('exports-refresh').onclick = () => report();
+    el('exports-prev').onclick = () => report(Math.max(0,offset-20));
+    el('exports-next').onclick = () => report(offset+20);
     let preview;
     function resetPreview() {
         preview = null;
@@ -248,6 +299,8 @@ const Members = (() => {
         open() { el('admin-tabs').hidden = false; tab('logos'); },
         clear() {
             rows = [];
+            exportRows.replaceChildren();
+            el('exports-result').hidden = true;
             resetPreview();
             el('usage-data').hidden = true;
             el('usage-status').textContent = '';

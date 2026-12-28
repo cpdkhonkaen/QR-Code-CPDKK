@@ -133,3 +133,14 @@ dialog strong { overflow-wrap:anywhere }
 #clean-summary { font-weight:600; color:#23453d; margin:14px 0 0 }
 #clean-open { margin-top:12px }
 #clean-dialog .bar { flex-wrap:wrap }
+
+.export-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.export-counts div { border-radius:14px; padding:clamp(8px,2vw,20px); background:#fff; border:1px solid var(--line); font-size:14px }
+.export-counts div:first-child { background:var(--green); color:white }
+.export-counts strong { display:block; font-size:clamp(20px,3vw,32px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.export-table { overflow:auto; background:#fff; border:1px solid var(--line); border-radius:14px }
+.export-table table { width:100%; border-collapse:collapse; white-space:nowrap; text-align:left; font-size:14px }
+.export-table th { background:#e1ede8; color:#185b48 }
+.export-table th,.export-table td { padding:10px 14px; border-bottom:1px solid var(--line) }
+.export-pages { margin-top:12px; font-size:14px }
+#exports-page>.bar { flex-wrap:wrap }

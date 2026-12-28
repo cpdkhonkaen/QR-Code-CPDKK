@@ -7,8 +7,8 @@ const LogoLibrary = (() => {
     const bucket = 'qr-brand-logos';
     const catalog = '/rest/v1/qr_logo_catalog?id=eq.1';
 
-    async function request(path, { method = 'GET', token, body, headers = {} } = {}) {
-        const options = { method, headers: { apikey, ...headers }, signal: AbortSignal.timeout(25000) };
+    async function request(path, { method = 'GET', token, body, headers = {}, keepalive = false } = {}) {
+        const options = { method, keepalive, headers: { apikey, ...headers }, signal: AbortSignal.timeout(25000) };
         if (token) options.cache = 'no-store';
         if (token) options.headers.Authorization = 'Bearer ' + token;
         if (body instanceof Blob) {
@@ -24,7 +24,7 @@ const LogoLibrary = (() => {
             error.status = response.status;
             throw error;
         }
-        return response.status === 204 ? null : response.json();
+        return response.status === 204 || path === '/rest/v1/rpc/qr_record_export' ? null : response.json();
     }
 
     function imageUrl(file) {
