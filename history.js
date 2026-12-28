@@ -11,7 +11,7 @@ const QrHistory = (() => {
 
     function api(account, path, method = 'GET', body) {
         return LogoLibrary.request(path, {
-            method, body, token:account.token, headers:{...(account.code ? {'x-qr-member':account.code} : {}), Prefer:'return=representation'}
+            method, body, token:account.token, headers:{Prefer:'return=representation'}
         });
     }
 

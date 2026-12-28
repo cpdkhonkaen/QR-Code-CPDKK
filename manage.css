@@ -14,7 +14,6 @@
 #member-editor { text-align:left }
 #member-editor select { width:100% }
 #member-editor .bar { margin-top:20px }
-#member-error { color:#a21f30 }
 @media(max-width:600px){
     .member-row .actions-row { width:100% }
     .member-row button { flex:1 }
@@ -50,8 +49,6 @@ body.compact #login a { display:none }
 #login a { display:block; text-align:center; margin-top:20px; font-size:14px }
 details { margin-top:18px; font-size:14px; color:#536578 }
 summary { cursor:pointer; text-align:center; color:var(--green) }
-#send-link, #legacy { display:block; width:100%; margin-top:14px; font-size:14px }
-#legacy { border:0; background:transparent; color:#516276; font-weight:normal }
 #link-result:empty { display:none }
 #link-result { color:var(--green); margin:12px 0 0 }
 label { display:block; margin:16px 0 6px; font-weight:600; font-size:14px }

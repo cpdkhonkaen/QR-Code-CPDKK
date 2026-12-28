@@ -28,7 +28,6 @@ let token, revision, files = [], original = [], pending = false, timer, drag;
 el('remember-label').hidden = !unified;
 if (unified) {
     el('login-title').textContent = 'เข้าสู่ระบบ';
-    el('classic').hidden = false;
     compact(true);
     el('email').focus();
 }
@@ -148,7 +147,7 @@ const profileFields = [...el('profile').querySelectorAll('input')];
 function registration(enabled) {
     el('profile').hidden = !enabled;
     for (const field of profileFields) field.disabled = !enabled;
-    el('classic').hidden = el('remember-label').hidden = enabled || !unified;
+    el('remember-label').hidden = enabled || !unified;
     el('recover').hidden = enabled;
     el('signup').textContent = enabled ? 'กลับไปเข้าสู่ระบบ' : 'สมัครสมาชิก';
     el('login-title').textContent = enabled ? 'สมัครสมาชิก' : unified ? 'เข้าสู่ระบบ' : 'เข้าสู่ระบบผู้ดูแล';
@@ -256,32 +255,6 @@ el('setup').onsubmit = event => {
     });
 };
 
-async function memberLogin(value) {
-    let code = value.trim();
-    if (/^[A-Za-z0-9]{5,12}$/.test(code)) {
-        code = await request('/rest/v1/rpc/qr_member_login', {method:'POST', body:{pin:code}});
-        if (code === 'wait') fail('ลองผิดหลายครั้ง กรุณารอ 1 นาที');
-        if (code === 'invalid') return null;
-        if (!code) fail('ตรวจสอบรหัสไม่สำเร็จ กรุณาลองใหม่');
-    } else if (!/^QR-[A-Za-z0-9_-]{32}$/.test(code)) {
-        return null;
-    }
-    const [row] = await request('/rest/v1/qr_members?select=id,display_name', {
-        headers:{'x-qr-member':code}
-    });
-    if (!row) fail('รหัสไม่ถูกต้องหรือบัญชีถูกระงับ');
-    return {...row, code};
-}
-
-el('old-code').onkeydown = e => {
-    if (e.key === 'Enter') { e.preventDefault(); el('old-submit').click(); }
-};
-el('old-submit').onclick = () => run(async () => {
-    if (!unified) return;
-    const account = await memberLogin(el('old-code').value);
-    if (!account) fail('รหัสเดิมไม่ถูกต้อง');
-    parent.postMessage({type:'member-session', account},location.origin);
-});
 el('login').onsubmit = event => {
     event.preventDefault();
     if (!el('profile').hidden) return sendEmail('signup');

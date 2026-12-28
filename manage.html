@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=8">
-    <script src="logos.js" defer></script>
+    <link rel="stylesheet" href="manage.css?v=9">
+    <script src="logos.js?v=2" defer></script>
     <script src="session.js" defer></script>
-    <script src="manage.js?v=9" defer></script>
-    <script src="members.js?v=8" defer></script>
+    <script src="manage.js?v=10" defer></script>
+    <script src="members.js?v=9" defer></script>
 </head>
 <body>
     <header><nav>
@@ -39,11 +39,6 @@
             <button id="login-submit" class="primary" type="submit">เข้าสู่ระบบ</button>
             <div class="bar"><button type="button" id="signup">สมัครสมาชิก</button><button type="button" id="recover">ลืมรหัสผ่าน</button></div>
             <p id="advice" role="status">ยืนยันอีเมลแล้วเข้าใช้งานได้ทันที</p>
-            <details id="classic" hidden>
-                <summary>สมาชิกเดิม • ดูประวัติด้วยรหัสเดิม</summary>
-                <input type="password" id="old-code" placeholder="รหัสสมาชิกเดิม" autocomplete="off">
-                <button type="button" id="old-submit">เปิดประวัติเดิม</button>
-            </details>
             <a href="./">← กลับไปสร้าง QR Code</a>
         </form>
         <form id="setup" class="card" hidden>
@@ -102,7 +97,7 @@
             </div>
             </section>
             <section id="users-page" hidden>
-                <div class="bar"><h1>จัดการผู้ใช้</h1><button id="new-member" hidden class="primary">＋ เพิ่มผู้ใช้</button></div>
+                <div class="bar"><h1>จัดการผู้ใช้</h1></div>
                 <div class="card">
                     <div class="bar member-tools">
                         <input id="member-search" type="search" placeholder="ค้นหาชื่อ อีเมล ตำแหน่ง หรือกลุ่มงาน" aria-label="ค้นหาผู้ใช้">
@@ -130,14 +125,7 @@
     <dialog id="member-editor">
         <h2 id="member-heading"></h2>
         <p id="member-help"></p>
-        <input id="member-value" maxlength="80" aria-label="ชื่อผู้ใช้หรือรหัสที่ออกให้" autocomplete="off">
-        <div id="code-options" hidden>
-            <label for="member-code">กำหนดรหัสเข้าใช้</label>
-            <input id="member-code" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
-                   placeholder="ภาษาอังกฤษหรือตัวเลข 5–12 ตัว" aria-describedby="member-error">
-            <div id="member-error" role="alert"></div>
-            <small>ใช้ A–Z, a–z หรือ 0–9 ได้ แยกตัวพิมพ์ใหญ่และเล็ก</small>
-        </div>
+        <input id="member-value" maxlength="80" aria-label="ชื่อผู้ใช้" autocomplete="off">
         <div class="bar"><button id="member-close">ยกเลิก</button><button class="primary" id="member-ok">บันทึก</button></div>
     </dialog>
     <dialog id="confirm">
