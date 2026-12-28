@@ -44,6 +44,41 @@
         .tab-content { display: none; opacity: 0; transition: opacity 0.3s; }
         .tab-content.active { display: flex; opacity: 1; }
         #section-mine.active { display: block; opacity: 1; }
+        #short-form { width:min(100%,780px); margin:auto }
+        #short-list { min-width:0; color:#475569 }
+        .short-table { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; margin-top:10px; color:#243b50; font-size:15px }
+        .short-table th,.short-table td { padding:14px 10px; text-align:left; vertical-align:middle; border-bottom:1px solid #dae9e4; overflow-wrap:anywhere }
+        .short-table th { color:#12664e; background:#eaf7f1; font-size:14px }
+        .short-table th:first-child { border-radius:12px 0 0 0 }
+        .short-table th:last-child { border-radius:0 12px 0 0; width:278px }
+        .short-table th.owner { width:21% }
+        .short-table .status,.short-table .count { width:94px; text-align:center }
+        .short-table .count { font-variant-numeric:tabular-nums; font-weight:600 }
+        .short-table .status span { display:inline-block; border-radius:20px; padding:4px 10px; font-size:13px; color:#805322; background:#fff3db }
+        .short-table .status .live { color:#046046; background:#dcf8ec }
+        .short-table a { display:block; font-size:16px; font-weight:600; color:#047857 }
+        .short-table a:hover { text-decoration:underline }
+        .short-table small,.short-table .destination { display:block; color:#586b7f; font-size:13px; margin-top:4px }
+        .short-table summary { cursor:pointer }
+        .short-table .destination:not([open]) summary { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+        .short-table .destination[open] summary { overflow-wrap:anywhere }
+        .short-actions { display:flex; gap:6px; align-items:flex-start; flex-wrap:wrap; font-size:14px }
+        .short-actions button,.short-actions summary { padding:9px 10px; border:1px solid #c7ded6; border-radius:9px; background:white; color:#08654f }
+        .short-actions > button:first-child { background:#047857; color:white; border-color:#047857 }
+        .short-actions button:hover,.short-actions summary:hover { filter:brightness(.94) }
+        .short-actions details[open] { flex-basis:100% }
+        .short-actions details button { display:block; width:100%; margin-top:4px; text-align:left }
+        @media (max-width:960px) {
+            .short-table,.short-table tbody { display:block }
+            .short-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+            .short-table tr { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:14px; margin-bottom:12px; border:1px solid #d6e8e1; border-radius:14px; background:white }
+            .short-table td { grid-column:1/-1; padding:0; min-width:0; border:0 }
+            .short-table td.status,.short-table td.count { grid-column:auto; width:auto; text-align:left; align-self:center }
+            .short-table td.count::before { content:"ยอดเปิด "; color:#586b7f; font-weight:400 }
+            .short-table td.owner::before { content:"ผู้สร้าง "; color:#586b7f }
+            .short-actions { border-top:1px solid #e1eee9; padding-top:12px }
+            .short-actions button,.short-actions summary { padding:10px 8px }
+        }
         body:has(#section-mine.active) > .max-w-7xl,
         body:has(#section-mine.active) > nav > .max-w-7xl { max-width:none; padding-inline:clamp(8px,1.25vw,24px) }
         #section-mine { padding:clamp(12px,1.5vw,24px) }
@@ -508,7 +543,7 @@
             <p class="text-xs text-gray-500">อ่านภาพบนอุปกรณ์นี้เท่านั้น ไม่บันทึกผลสแกนลงประวัติ โปรดตรวจสอบลิงก์ก่อนเปิด</p>
         </section>
 
-        <section id="section-short" class="tab-content glass-card rounded-2xl p-5 sm:p-8 flex-col gap-5 max-w-4xl mx-auto w-full" aria-labelledby="short-heading">
+        <section id="section-short" class="tab-content glass-card rounded-2xl p-3 sm:p-6 flex-col gap-5 mx-auto w-full" aria-labelledby="short-heading">
             <header class="text-center">
                 <h2 id="short-heading" class="theme-text font-bold text-2xl">Smart Short Link</h2>
                 <p class="text-sm text-gray-600 mt-1">ย่อลิงก์ยาวให้จำง่าย สำหรับแชร์และประชาสัมพันธ์</p>
@@ -527,6 +562,12 @@
             </form>
             <div class="flex items-center justify-between"><h3 class="font-bold text-lg theme-text">รายการลิงก์สั้น</h3><button id="short-refresh" class="border rounded-lg p-2 text-sm">โหลดใหม่</button></div>
             <div id="short-list" class="text-sm"></div>
+            <template id="short-table">
+                <table class="short-table" aria-label="รายการลิงก์สั้น">
+                    <thead><tr><th>ลิงก์สั้น / ปลายทาง</th><th class="owner">ผู้สร้าง</th><th class="status">สถานะ</th><th class="count">ยอดเปิด</th><th>จัดการ</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </template>
         </section>
         <section id="section-mine" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
             <div id="dynamic-panel" hidden class="mb-6 border-b pb-4">
@@ -820,7 +861,7 @@
         }
     </script>
     <script src="session.js?v=2"></script>
-    <script src="dynamic.js?v=5"></script>
+    <script src="dynamic.js?v=6"></script>
     <script src="history.js?v=13"></script>
 </body>
 </html>

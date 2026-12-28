@@ -107,39 +107,87 @@ const DynamicQR = (() => {
         if (!saved) throw Error();
         return saved;
     }
+    function shortRow(row, owner, state, info) {
+        const tr = shortList.querySelector('tbody').insertRow();
+        tr.insertCell().append(info);
+        if (row.title !== row.slug) {
+            const title = document.createElement('strong');
+            title.textContent = row.title;
+            info.append(title);
+        }
+        const address = document.createElement('a');
+        address.href = middle(row);
+        address.textContent = address.href.replace(/^https:\/\//,'');
+        address.target = '_blank';
+        address.rel = 'noopener noreferrer';
+        const destination = document.createElement('details');
+        destination.className = 'destination';
+        const summary = document.createElement('summary');
+        summary.title = row.target;
+        summary.textContent = 'ปลายทาง · ' + row.target;
+        destination.append(summary);
+        info.append(address,destination);
+        if (account.admin) {
+            const cell = tr.insertCell();
+            cell.className = 'owner';
+            cell.textContent = owner?.display_name || '—';
+            if (owner?.work_group || owner?.job_title) {
+                const group = document.createElement('small');
+                group.textContent = owner.work_group || owner.job_title;
+                cell.append(group);
+            }
+        }
+        const status = tr.insertCell(), badge = document.createElement('span');
+        status.className = 'status';
+        badge.textContent = state === 'เปิด' ? 'ใช้งาน' : state;
+        if (state === 'เปิด') badge.className = 'live';
+        status.append(badge);
+        const count = tr.insertCell();
+        count.className = 'count';
+        count.textContent = Number(row.scans).toLocaleString('th-TH');
+        const actions = document.createElement('div');
+        actions.className = 'short-actions';
+        tr.insertCell().append(actions);
+        const more = document.createElement('details');
+        const label = document.createElement('summary');
+        label.textContent = 'เพิ่มเติม';
+        more.append(label);
+        if (owner?.job_title) {
+            const job = document.createElement('small');
+            job.textContent = owner.job_title;
+            more.append(job);
+        }
+        actions.append(more);
+        return {actions,more};
+    }
     function render(row, owner) {
         const box = document.createElement('article');
         box.className = 'border-t py-3 flex flex-wrap gap-2 items-center';
         const info = document.createElement('div');
         info.className = 'flex-1 min-w-0';
-        info.style.flexBasis = '285px';
-        const heading = document.createElement('strong');
         const state = !row.active ? 'พัก' : Date.parse(row.starts_at)>Date.now() ? 'รอเริ่ม' :
             Date.parse(row.ends_at)<=Date.now() ? 'หมดอายุ' : 'เปิด';
-        heading.textContent = row.title + ' · ' + state + ' · เปิดลิงก์ ' + row.scans + ' ครั้ง';
-        const url = document.createElement('p');
-        url.className = 'truncate text-slate-600';
-        url.title = url.textContent = row.target;
-        info.append(heading,url);
-        if (row.slug) {
-            const address = document.createElement('a');
-            address.href = address.textContent = middle(row);
-            address.target = '_blank';
-            address.rel = 'noopener noreferrer';
-            address.className = 'block break-all text-emerald-700 underline font-semibold';
-            heading.after(address);
-        }
-        if (owner) {
-            const line = document.createElement('p');
-            line.className = 'text-xs text-emerald-800 break-words';
-            line.textContent = 'ผู้สร้าง • ' + [owner.display_name,owner.job_title,owner.work_group].filter(Boolean).join(' · ');
-            info.append(line);
+        const controls = row.slug ? shortRow(row,owner,state,info) : null;
+        if (!controls) {
+            info.style.flexBasis = '285px';
+            const heading = document.createElement('strong');
+            heading.textContent = row.title + ' · ' + state + ' · เปิดลิงก์ ' + row.scans + ' ครั้ง';
+            const url = document.createElement('p');
+            url.className = 'truncate text-slate-600';
+            url.title = url.textContent = row.target;
+            info.append(heading,url);
+            if (owner) {
+                const line = document.createElement('p');
+                line.className = 'text-xs text-emerald-800 break-words';
+                line.textContent = 'ผู้สร้าง • ' + [owner.display_name,owner.job_title,owner.work_group].filter(Boolean).join(' · ');
+                info.append(line);
+            }
+            box.append(info);
         }
         if (row.starts_at || row.ends_at) {
             info.append((row.starts_at ? date(row.starts_at) : 'ทันที') + ' – ' + (row.ends_at ? date(row.ends_at) : 'ไม่หมดอายุ'));
         }
-        box.append(info);
-        function button(label,action) {
+        function button(label,action,primary = false) {
             const b = document.createElement('button');
             b.className = 'rounded-lg border px-2 py-1 text-emerald-800';
             b.textContent = label;
@@ -149,14 +197,17 @@ const DynamicQR = (() => {
                 catch { Swal.fire('ทำรายการไม่ได้ กรุณาโหลดใหม่'); }
                 finally { b.disabled = false; }
             };
-            box.append(b);
+            if (!controls) box.append(b);
+            else if (primary) controls.actions.insertBefore(b,controls.more);
+            else controls.more.append(b);
         }
         async function copy(value) {
             try { await navigator.clipboard.writeText(value); Toast.fire({title:'คัดลอกแล้ว',icon:'success'}); }
             catch { prompt('คัดลอก URL',value); }
         }
-        button('สร้างภาพ',()=>show(row));
-        button(row.slug ? 'คัดลอกลิงก์สั้น' : 'คัดลอกลิงก์กลาง',()=>copy(middle(row)));
+        if (!controls) button('สร้างภาพ',()=>show(row));
+        button(controls ? 'คัดลอก' : 'คัดลอกลิงก์กลาง',()=>copy(middle(row)),true);
+        if (controls) button('สร้าง QR',()=>show(row),true);
         button('คัดลอกปลายทาง',()=>copy(row.target));
         button('แก้ไข',()=>edit(row));
         button(row.active ? 'พัก' : 'เปิดใช้',async () => {
@@ -172,7 +223,7 @@ const DynamicQR = (() => {
                 '\n\nประวัติการเปลี่ยนปลายทาง\n' + (row.edits.map(e=>date(e.at)+'\n'+e.from+' → '+e.to).join('\n\n') || 'ยังไม่มี');
             return Swal.fire({titleText:row.title,html:log,confirmButtonText:'ปิด'});
         });
-        (row.slug ? shortList : list).append(box);
+        if (!controls) list.append(box);
     }
     async function load(short = false) {
         if (!account?.token) return;
@@ -183,6 +234,12 @@ const DynamicQR = (() => {
             const rows = await LogoLibrary.request(base+'?select=*'+(account.admin ? ',owner:qr_members(display_name,job_title,work_group)' : '')+'&slug='+(short?'not.is.null':'is.null')+'&order=created_at.desc',{token:account.token});
             if (version !== sequence) return;
             panel.textContent = rows.length ? (account.admin ? 'ผู้ดูแลเห็นรายการของทุกบัญชี' : '') : short ? 'ยังไม่มีลิงก์สั้น' : 'ยังไม่มี Dynamic QR';
+            if (short && rows.length) {
+                panel.textContent = (account.admin ? 'ทุกบัญชี · ' : '') + rows.length.toLocaleString('th-TH') + ' รายการ';
+                const table = el('short-table').content.cloneNode(true);
+                if (!account.admin) table.querySelector('.owner').remove();
+                panel.append(table);
+            }
             rows.forEach(row => render(row,row.owner));
         } catch { if (version === sequence) panel.textContent = 'โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
     }
