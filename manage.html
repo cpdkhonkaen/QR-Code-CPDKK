@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=7">
+    <link rel="stylesheet" href="manage.css?v=8">
     <script src="logos.js" defer></script>
     <script src="session.js" defer></script>
-    <script src="manage.js?v=8" defer></script>
-    <script src="members.js?v=7" defer></script>
+    <script src="manage.js?v=9" defer></script>
+    <script src="members.js?v=8" defer></script>
 </head>
 <body>
     <header><nav>
@@ -54,14 +54,29 @@
             <input id="new-password" type="password" autocomplete="new-password" required>
             <label for="repeat-password">ยืนยันรหัสผ่านใหม่</label>
             <input id="repeat-password" type="password" autocomplete="new-password" required>
-            <button class="primary" type="submit">บันทึกและเข้าจัดการโลโก้</button>
+            <button class="primary" type="submit">บันทึกรหัสผ่านใหม่</button>
         </form>
         <section id="manager" hidden>
             <a href="./">← กลับไปสร้าง QR Code</a>
             <div id="admin-tabs" hidden>
-                <button id="logos-tab" aria-pressed="true" aria-controls="logo-page">จัดการโลโก้</button>
+                <button id="logos-tab" aria-pressed="true" aria-controls="logo-page">โลโก้แบรนด์</button>
                 <button id="users-tab" aria-pressed="false" aria-controls="users-page">จัดการผู้ใช้</button>
+                <button id="password-tab" aria-pressed="false" aria-controls="password-page">รหัสผ่าน Admin</button>
             </div>
+            <section id="password-page" hidden>
+                <form id="admin-password" class="card">
+                    <h1>เปลี่ยนรหัสผ่าน Admin</h1>
+                    <p>เปลี่ยนรหัสผ่านบัญชีที่กำลังเข้าสู่ระบบ</p>
+                    <label for="admin-current">รหัสผ่านปัจจุบัน</label>
+                    <input id="admin-current" type="password" autocomplete="current-password" required>
+                    <label for="admin-new">รหัสผ่านใหม่ อย่างน้อย 8 ตัวอักษร</label>
+                    <input id="admin-new" type="password" autocomplete="new-password" minlength="8" required>
+                    <label for="admin-repeat">ยืนยันรหัสผ่านใหม่</label>
+                    <input id="admin-repeat" type="password" autocomplete="new-password" minlength="8" required>
+                    <button type="submit" class="primary">บันทึกรหัสผ่านใหม่</button>
+                    <p>หากลืมรหัสผ่าน ให้ออกจากระบบแล้วเลือก “ลืมรหัสผ่าน” ที่หน้าเข้าสู่ระบบ</p>
+                </form>
+            </section>
             <section id="logo-page">
             <h1>จัดการโลโก้แบรนด์</h1>
             <div class="layout">

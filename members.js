@@ -9,11 +9,14 @@ const Members = (() => {
     const list = el('member-list'), search = el('member-search'), filter = el('member-filter');
     let rows = [];
 
-    function tab(users) {
+    function tab(users, password = false) {
+        el('admin-password').reset();
+        el('password-page').hidden = !password;
+        el('password-tab').setAttribute('aria-pressed', String(password));
         el('users-page').hidden = !users;
-        el('logo-page').hidden = users;
+        el('logo-page').hidden = users || password;
         el('users-tab').setAttribute('aria-pressed', String(users));
-        el('logos-tab').setAttribute('aria-pressed', String(!users));
+        el('logos-tab').setAttribute('aria-pressed', String(!users && !password));
     }
 
     function show(action, row) {
@@ -194,6 +197,7 @@ const Members = (() => {
 
     el('member-close').onclick = () => dialog.close();
     dialog.onclose = () => { if (!dialog.open) input.value = pin.value = ''; };
+    el('password-tab').onclick = () => tab(false, true);
     el('logos-tab').onclick = () => tab(false);
     el('users-tab').onclick = el('reload-members').onclick = reload;
     el('new-member').onclick = () => show('เพิ่มผู้ใช้');

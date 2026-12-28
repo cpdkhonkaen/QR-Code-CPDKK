@@ -82,22 +82,16 @@ const QRExport = (() => {
         },120);
     }
 
-    function download(ext, drive = false) {
+    function download(ext) {
         const job = prepared;
         if (!job || job.data !== getQRData() || job.source !== uploadedLogo ||
             JSON.stringify(job.config) !== JSON.stringify(options())) {
             update();
             return Toast.fire({icon:'info', title:'กรุณารอเตรียมไฟล์แล้วกดอีกครั้ง'});
         }
-        const qrName = el('qr-name').value.trim();
-        const group = el('work-group').value;
-        if (drive && !qrName) {
-            el('qr-name').focus();
-            return Swal.fire('กรุณากรอกชื่อ QR Code ก่อนบันทึก');
-        }
         if (!job.verified && !confirm('ระบบอ่าน QR นี้ไม่สำเร็จ แนะนำให้ลดโลโก้หรือปรับสี ยังต้องการดาวน์โหลดหรือไม่?')) return;
         const kind = currentType;
-        let entry = !drive && typeof QrHistory !== 'undefined' && QrHistory.snapshot(ext,job.data);
+        let entry = typeof QrHistory !== 'undefined' && QrHistory.snapshot(ext,job.data);
         if (entry && kind === 'wifi' && !confirm('ภาพนี้มีข้อมูลเข้าใช้ Wi-Fi ต้องการเก็บในประวัติด้วยไหม? กดยกเลิกเพื่อดาวน์โหลดอย่างเดียว')) entry = null;
         // Keep the actual download synchronous with the user gesture on mobile.
         const link = document.createElement('a');
@@ -108,16 +102,7 @@ const QRExport = (() => {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href),60000);
         if (entry) return QrHistory.save(entry,readLogo(job.png));
-        if (!drive) return Toast.fire({icon:'success',title:'ดาวน์โหลด '+ext.toUpperCase()+' '+job.resolution+' × '+job.resolution+' px'});
-        Swal.fire({title:'กำลังบันทึกลง Drive...',allowOutsideClick:false,didOpen:() => Swal.showLoading()});
-        readLogo(job.png).then(dataUrl => {
-            google.script.run.withSuccessHandler(() => {
-                Swal.close();
-                Toast.fire({icon:'success',title:'ดาวน์โหลด PNG + เซฟ Drive สำเร็จ!'});
-                loadStats();
-            }).withFailureHandler(err => Swal.fire('ข้อผิดพลาด Drive',err.message || err,'error'))
-              .uploadToDriveAndTrack(dataUrl,job.data,kind,group,qrName);
-        }).catch(() => Swal.fire('ไม่สามารถบันทึกไฟล์ลง Drive ได้'));
+        return Toast.fire({icon:'success',title:'ดาวน์โหลด '+ext.toUpperCase()+' '+job.resolution+' × '+job.resolution+' px'});
     }
     return {choose,update,download};
 })();

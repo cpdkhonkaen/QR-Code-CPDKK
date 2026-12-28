@@ -110,3 +110,7 @@ dialog strong { overflow-wrap:anywhere }
 #remember { width:auto; min-height:0; vertical-align:middle }
 #login .bar { margin:12px 0; flex-wrap:wrap }
 .identity { overflow-wrap:anywhere }
+
+#admin-tabs { flex-wrap:wrap; max-width:100% }
+#admin-tabs button { padding-inline:12px }
+#admin-password { max-width:480px; margin:16px auto }

@@ -22,12 +22,7 @@ const QrSession = (() => {
         remember(account?.remember ? account.refresh : null);
         if (account?.refresh) timer = setTimeout(restore, 45*60000);
         QrHistory.setUser(account);
-        if (account?.admin) {
-            document.getElementById('nav-settings').style.display = 'flex';
-            document.getElementById('nav-stats').style.display = 'block';
-            document.getElementById('work-group-section').style.display = 'grid';
-            document.getElementById('btn-download-and-drive').classList.remove('hidden');
-        }
+        document.getElementById('admin-menu').hidden = !account?.admin;
     }
     async function restore() {
         const attempt = version;

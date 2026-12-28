@@ -116,17 +116,18 @@ async function authorize(accessToken) {
 }
 
 async function showManager() {
-    try {
-        await refresh();
-    } catch (error) {
-        await signOut();
-        throw error;
-    }
     el('login').hidden = el('setup').hidden = true;
-    el('manager').hidden = el('logout').hidden = false;
+    el('manager').hidden = false;
+    el('logout').hidden = shared;
     compact(false);
     Members.open();
-    notify('เข้าสู่ระบบแล้ว');
+    try {
+        await refresh();
+        notify('เข้าสู่ระบบแล้ว');
+    } catch (error) {
+        if (error.status === 401) throw error;
+        notify('โหลดโลโก้ไม่ได้ กรุณากดโหลดใหม่ ยังจัดการผู้ใช้และรหัสผ่านได้',true);
+    }
 }
 
 let shared = false, managerId;
@@ -136,9 +137,7 @@ if (embedded && !unified) {
         run(async () => {
             await authorize(e.data.token);
             shared = true;
-            el('logout').hidden = true;
             await showManager();
-            el('logout').hidden = true;
         });
     });
     parent.postMessage('manage-ready', location.origin);
@@ -217,6 +216,26 @@ function handleEmailLink() {
         notify('ยืนยันบัญชีแล้ว กรุณาตั้งรหัสผ่านใหม่');
     });
 }
+
+el('admin-password').onsubmit = event => {
+    event.preventDefault();
+    run(async () => {
+        if (!token || el('manager').hidden) fail('กรุณาเข้าสู่ระบบใหม่');
+        const current_password = el('admin-current').value;
+        const password = el('admin-new').value;
+        if (password !== el('admin-repeat').value) fail('รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+        if (password === current_password) fail('กรุณาใช้รหัสผ่านใหม่ที่ต่างจากรหัสเดิม');
+        try {
+            await request('/auth/v1/user',{method:'PUT',token,body:{current_password,password}});
+            notify('เปลี่ยนรหัสผ่าน Admin แล้ว');
+        } catch (error) {
+            if (error.status === 401) throw error;
+            fail('เปลี่ยนรหัสผ่านไม่ได้ ตรวจรหัสเดิมและใช้รหัสใหม่ที่เดายาก หรือลองเข้าสู่ระบบอีกครั้ง');
+        } finally {
+            el('admin-password').reset();
+        }
+    });
+};
 
 el('setup').onsubmit = event => {
     event.preventDefault();

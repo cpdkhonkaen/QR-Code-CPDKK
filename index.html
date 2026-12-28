@@ -43,7 +43,7 @@
         input[type="text"], input[type="url"], input[type="tel"], input[type="email"], input[type="number"], textarea, select { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); }
         .tab-content { display: none; opacity: 0; transition: opacity 0.3s; }
         .tab-content.active { display: flex; opacity: 1; }
-        #section-stats.active, #section-settings.active, #section-mine.active { display: block; opacity: 1; }
+        #section-mine.active { display: block; opacity: 1; }
         body:has(#section-mine.active) > .max-w-7xl,
         body:has(#section-mine.active) > nav > .max-w-7xl { max-width:none; padding-inline:clamp(8px,1.25vw,24px) }
         #section-mine { padding:clamp(12px,1.5vw,24px) }
@@ -117,12 +117,8 @@
                     </button>
                     <button id="member-login" onclick="handleAuth()" class="px-3 py-1.5 font-semibold text-emerald-700 whitespace-nowrap">เข้าสู่ระบบ</button>
                     <button id="nav-mine" class="nav-btn px-3 py-1.5 font-medium text-gray-600 rounded-lg whitespace-nowrap" style="display:none">ประวัติของฉัน</button>
+                    <button id="admin-menu" hidden onclick="openLogoManager()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold whitespace-nowrap">Admin</button>
                     <button id="member-logout" class="px-3 py-1.5 text-red-600 whitespace-nowrap" hidden>ออกจากระบบ</button>
-                    <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn px-4 py-1.5 font-medium text-gray-600 hover:text-gray-900 rounded-lg transition-all whitespace-nowrap" style="display: none;">ประวัติ</button>
-                    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn px-4 py-1.5 font-medium text-gray-600 hover:text-gray-900 rounded-lg transition-all flex items-center gap-1 whitespace-nowrap" style="display: none;">
-                        <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        ตั้งค่า
-                    </button>
                 </div>
 
             </div>
@@ -142,50 +138,13 @@
 
                     <!-- กลุ่มงาน + ชื่อ QR Code -->
                     <div id="my-info" hidden class="mb-4 text-sm text-slate-700">
-                        <strong id="my-display"></strong> <button hidden id="manage-account" onclick="openLogoManager()" class="ml-2 text-emerald-700 font-bold">จัดการผู้ใช้และโลโก้</button>
+                        <strong id="my-display"></strong> <button hidden id="manage-account" onclick="openLogoManager()" class="ml-2 text-emerald-700 font-bold">จัดการโลโก้ ผู้ใช้ และรหัสผ่าน</button>
                         <label class="block mt-2">ชื่อ QR สำหรับเก็บประวัติ (ไม่บังคับ)
                             <input id="my-title" type="text" maxlength="100" placeholder="เช่น เอกสารประชุมเดือนนี้" class="mt-1 w-full p-2 rounded-lg border">
                         </label>
                         <label class="flex items-start gap-2 mt-2 text-xs"><input type="checkbox" id="my-save" checked>เก็บภาพ PNG และ URL ของ QR เว็บไซต์ในประวัติส่วนตัวเมื่อดาวน์โหลด ข้อมูลในภาพสแกนอ่านได้</label>
                         <p id="my-result" role="status" class="mt-1 text-emerald-800"></p>
                     </div>
-                    <div id="work-group-section" class="mb-4 relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3" style="display:none">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                                เลือกกลุ่มงาน <span class="text-red-400">*</span>
-                            </label>
-                            <div class="relative">
-                                <select id="work-group" class="w-full px-4 py-2.5 rounded-xl border-0 ring-2 ring-emerald-200 focus:ring-emerald-400 outline-none transition-all text-sm font-medium appearance-none bg-white/80 pr-9">
-                                    <option value="">— กรุณาเลือกกลุ่มงาน —</option>
-                                    <option value="ฝบท.">ฝบท.</option>
-                                    <option value="กจส.">กจส.</option>
-                                    <option value="กพส.">กพส.</option>
-                                    <option value="กธส.">กธส.</option>
-                                    <option value="กตส.">กตส.</option>
-                                    <option value="กสส. 1">กสส. 1</option>
-                                    <option value="กสส. 2">กสส. 2</option>
-                                    <option value="กสส. 3">กสส. 3</option>
-                                    <option value="กสส. 4">กสส. 4</option>
-                                    <option value="กสส. 5">กสส. 5</option>
-                                    <option value="กสส. 6">กสส. 6</option>
-                                    <option value="กสส. 7">กสส. 7</option>
-                                    <option value="กสส. 8">กสส. 8</option>
-                                    <option value="นิคมฯ">นิคมฯ</option>
-                                </select>
-                                <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1.5 flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
-                                ชื่อ QR Code <span class="text-red-400">*</span>
-                            </label>
-                            <input type="text" id="qr-name" placeholder="ตั้งชื่อเพื่อความจำง่าย..." class="w-full px-4 py-2.5 rounded-xl border-0 ring-2 ring-emerald-200 focus:ring-emerald-400 outline-none transition-all text-sm font-medium bg-white/80">
-                        </div>
-                    </div>
-                    <!-- /กลุ่มงาน + ชื่อ QR Code -->
-
                     <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4 relative z-10">
                         <button onclick="setDataType('url')" id="type-url" class="type-btn active flex flex-col items-center justify-center p-2 rounded-xl border-2 theme-border theme-bg-soft theme-text-solid shadow-sm transition-all">
                             <svg class="w-5 h-5 mb-1 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
@@ -418,12 +377,6 @@
                             ดาวน์โหลด (PNG)
                         </button>
 
-                        <button data-export disabled id="btn-download-and-drive" onclick="downloadAndSaveToDrive()" class="hidden w-full bg-gradient-to-r from-emerald-500 to-blue-500 hover:from-emerald-600 hover:to-blue-600 text-white font-bold py-2.5 rounded-xl shadow-md transition-all flex justify-center items-center gap-2 text-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
-                            ดาวน์โหลด PNG + เซฟลง Drive
-                        </button>
-
                         
                         <button data-export disabled onclick="generateAndDownloadQR('svg')" class="w-full bg-white text-gray-700 font-semibold py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 flex justify-center items-center gap-2 text-xs">โหลดไฟล์เวกเตอร์ (SVG)</button>
                     </div>
@@ -457,76 +410,6 @@
             </div>
             <button hidden id="my-more" class="mt-4 text-emerald-700">ดูรายการก่อนหน้า</button>
         </section>
-        <div id="section-stats" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 border-b border-gray-200/50 pb-3 sm:pb-4 gap-3">
-                <h2 class="text-lg sm:text-xl font-bold theme-text">ประวัติการสร้าง QR Code</h2>
-                <button onclick="loadStats()" class="w-full sm:w-auto bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-xs font-semibold border border-gray-200 shadow-sm transition-all flex justify-center items-center gap-2">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    รีเฟรชประวัติ
-                </button>
-            </div>
-            <!-- ตัวกรองกลุ่มงาน -->
-            <div class="flex flex-wrap items-center gap-2 mb-4">
-                <span class="text-xs font-semibold text-gray-500 flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"></path></svg>
-                    กรองกลุ่มงาน:
-                </span>
-                <div id="group-filter-btns" class="flex flex-wrap gap-1.5">
-                    <button onclick="filterByGroup('')" data-group="" class="group-filter-btn active px-3 py-1 rounded-lg text-xs font-bold border-2 theme-border theme-bg-soft theme-text-solid transition-all">ทั้งหมด</button>
-                </div>
-            </div>
-            <div id="stats-count" class="text-xs text-gray-400 mb-3 font-medium"></div>
-            <div class="overflow-x-auto sm:rounded-xl sm:border sm:border-white sm:bg-white/40 sm:shadow-sm">
-                <table class="w-full text-left border-collapse min-w-full sm:min-w-[800px] mobile-cards">
-                    <thead>
-                        <tr class="theme-bg-soft theme-text-solid text-xs border-b border-white">
-                            <th class="p-3 font-semibold">ชื่อ QR Code</th>
-                            <th class="p-3 font-semibold">ประเภท</th>
-                            <th class="p-3 font-semibold">กลุ่มงาน</th>
-                            <th class="p-3 font-semibold">ข้อมูลปลายทาง</th>
-                            <th class="p-3 font-semibold">วันที่สร้าง</th>
-                            <th class="p-3 font-semibold text-center">จัดการ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="statsBody" class="divide-y divide-gray-100/50">
-                        <tr><td colspan="6" class="p-8 text-center text-gray-400 text-sm">กำลังรอการเชื่อมต่อฐานข้อมูล...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div id="section-settings" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
-            <h2 class="text-lg sm:text-xl font-bold theme-text mb-4">ตั้งค่าแอปพลิเคชัน (Admin)</h2>
-            <a class="inline-flex mb-4 font-semibold text-sm text-emerald-700 hover:underline" href="manage.html" onclick="openLogoManager(); return false">จัดการโลโก้แบรนด์ · เพิ่ม ลบ และจัดลำดับ</a>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                <div class="bg-white/60 p-4 sm:p-5 rounded-2xl border border-white shadow-sm">
-                    <h3 class="font-bold text-gray-800 flex items-center gap-2 mb-3 text-sm">
-                        <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M14 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"></path></svg>
-                        Google Sheets (Database)
-                    </h3>
-                    <div id="sheet-status-box" class="p-3 rounded-xl text-xs font-bold mb-3 bg-gray-100 text-gray-600">ตรวจสอบสถานะ...</div>
-                    <button id="btn-setup-sheet" onclick="setupSheet()" class="hidden w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-xl transition-all shadow-sm text-xs">⚙️ จัดรูปแบบตารางใหม่ (สร้างรหัสผ่าน)</button>
-                </div>
-
-                <div class="bg-white/60 p-4 sm:p-5 rounded-2xl border border-white shadow-sm">
-                    <h3 class="font-bold text-gray-800 flex items-center gap-2 mb-3 text-sm">
-                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
-                        Google Drive (Storage & History)
-                    </h3>
-                    <div class="bg-blue-50 text-blue-800 p-3 rounded-xl text-[10px] sm:text-xs mb-3 border border-blue-100">ระบบจะสร้างโฟลเดอร์ย่อยเก็บภาพ QR ลงโฟลเดอร์หลักนี้ (แชร์โฟลเดอร์เป็น Anyone with link > Viewer ด้วยนะครับ)</div>
-                    <input type="text" id="setting-drive" placeholder="รหัส Folder ID ของ Google Drive" class="w-full px-4 py-2 rounded-xl border ring-1 ring-gray-200 outline-none mb-3 text-sm">
-                    <div class="flex items-center justify-between bg-emerald-50 p-3 rounded-xl border border-emerald-100">
-                        <span class="text-xs font-bold text-emerald-800">บันทึกประวัติและรูปลง Drive อัตโนมัติ</span>
-                        <input type="checkbox" id="setting-tracking" onchange="updateQR()" class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-2 mt-4">
-                        <button onclick="saveSettings()" id="btn-save-settings" class="flex-1 btn-magic text-white font-bold py-2.5 rounded-xl transition-all shadow-sm text-xs flex justify-center items-center gap-2">💾 บันทึกตั้งค่า</button>
-                        <button onclick="testConnection()" id="btn-test-conn" class="flex-1 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2.5 rounded-xl transition-all shadow-sm text-xs flex justify-center items-center gap-2">🔌 ทดสอบเชื่อมต่อ</button>
-                    </div>
-                    <div id="conn-result" class="text-xs mt-2 font-medium"></div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <footer class="w-full text-center p-3 sm:p-4 mt-auto">
@@ -539,27 +422,9 @@
     <script src="vendor/qrcode.js"></script>
     <script src="vendor/jsQR.js"></script>
     <script src="qr-render.js?v=2"></script>
-    <script src="qr-export.js?v=2"></script>
+    <script src="qr-export.js?v=3"></script>
 
     <script>
-        // จำลองการเรียกฟังก์ชัน (Mock runner) สำหรับการดูพรีวิวแบบ Standalone
-        if (typeof google === 'undefined') {
-            window.google = { script: { run: (function() {
-                function MockRunner(sCb, fCb) {
-                    this.withSuccessHandler = function(cb) { return new MockRunner(cb, fCb); };
-                    this.withFailureHandler = function(cb) { return new MockRunner(sCb, cb); };
-                    this.loadSettings = function() { setTimeout(function() { if(sCb) sCb({ driveId: '', enableTracking: true, sheetReady: true, sheetMessage: 'Preview พร้อมใช้งาน' }); }, 500); };
-                    this.setupSheet = function() { setTimeout(function() { if(sCb) sCb({ success: true, message: 'ติดตั้งสำเร็จ' }); }, 1000); };
-                    this.saveSettings = function(d) { setTimeout(function() { if(sCb) sCb({ success: true, message: 'บันทึกสำเร็จ' }); }, 1000); };
-                    this.testConnection = function(d) { setTimeout(function() { if(sCb) sCb({ drive: true, driveMsg: 'เชื่อมต่อสำเร็จ' }); }, 1000); };
-                    this.getScanStats = function() { setTimeout(function() { if(sCb) sCb([["QR เว็บหน่วยงาน", "เว็บไซต์", "กจส.", "https://khonkaen.web.cpd.go.th/", "01/01/2026 09:30:00", "https://drive.google.com/", "12345abcde", "REF001"], ["QR พร้อมเพย์", "พร้อมเพย์", "ฝบท.", "0812345678", "02/01/2026 14:15:00", "", "", "REF002"]]); }, 500); };
-                    this.uploadToDriveAndTrack = function(b, t, type, grp, name) { setTimeout(function() { if(sCb) sCb({ success: true }); }, 1500); };
-                    this.verifyLogin = function(pwd) { setTimeout(function() { if(sCb) { if(pwd==='welcome@3k') sCb({success:true,role:'admin'}); else if(pwd==='cpdkk') sCb({success:true,role:'user'}); else sCb({success:false,message:'รหัสไม่ถูกต้อง'}); } }, 500); };
-                }
-                return new MockRunner(null, null);
-            })() } };
-        }
-
         // [ข้อ 4] ใช้ตัวแปร global แต่ init หลัง defer scripts โหลดเสร็จ
         var Toast;
         var currentType = 'url';
@@ -575,7 +440,6 @@
             }
             Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
             setQRSize(600);
-            fetchSettings();
             checkAuthOnLoad();
             loadPresetLogos();
         }
@@ -704,22 +568,7 @@
         function applyGuestMode() {
             document.getElementById('member-login').hidden = false;
             currentUserRole = 'guest';
-            document.getElementById('nav-settings').style.display = 'none';
-            document.getElementById('nav-stats').style.display = 'none';
-
-            // ซ่อน กลุ่มงาน + ชื่อ QR Code สำหรับ Guest
-            var workGroupSection = document.getElementById('work-group-section');
-            if(workGroupSection) workGroupSection.style.display = 'none';
-
-            var btnDownloadAndDrive = document.getElementById('btn-download-and-drive');
-            if(btnDownloadAndDrive) btnDownloadAndDrive.classList.add('hidden');
-            var btnDownloadPng = document.getElementById('btn-download-png');
-            if(btnDownloadPng) btnDownloadPng.classList.remove('hidden');
-            
-            if (document.getElementById('section-settings').classList.contains('active') || 
-                document.getElementById('section-stats').classList.contains('active')) {
-                switchTab('create');
-            }
+            document.getElementById('admin-menu').hidden = true;
         }
 
         function openLogoManager() {
@@ -727,7 +576,7 @@
             const frame = dialog.querySelector('iframe');
             const unified = !QrSession.account?.admin;
             dialog.classList.toggle('compact', unified);
-            frame.src = unified ? 'manage.html?v=8&panel=1&login=1' : 'manage.html?v=8&panel=1';
+            frame.src = unified ? 'manage.html?v=9&panel=1&login=1' : 'manage.html?v=9&panel=1';
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);
@@ -763,7 +612,6 @@
             document.querySelectorAll('.nav-btn').forEach(function(btn) { btn.className = 'nav-btn px-4 py-1.5 font-medium text-gray-600 hover:text-gray-900 rounded-lg transition-all whitespace-nowrap'; });
             var activeBtn = document.getElementById('nav-' + tab);
             activeBtn.className = 'nav-btn px-4 py-1.5 font-semibold text-white theme-gradient rounded-lg shadow-md transition-all flex items-center gap-1 whitespace-nowrap';
-            if (tab === 'stats') loadStats();
         }
 
         function setDataType(type) {
@@ -795,178 +643,6 @@
 
         function updateQR() { QRExport.update(); }
         function generateAndDownloadQR(ext) { QRExport.download(ext); }
-        function downloadAndSaveToDrive() { QRExport.download('png', true); }
-
-        function getTypeBadge(typeStr) {
-            var classes = "px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ";
-            if(typeStr === 'เว็บไซต์') return '<span class="' + classes + 'bg-purple-100 text-purple-700">🌐 ' + typeStr + '</span>';
-            if(typeStr === 'ข้อความ') return '<span class="' + classes + 'bg-gray-100 text-gray-700">📝 ' + typeStr + '</span>';
-            if(typeStr === 'WiFi') return '<span class="' + classes + 'bg-cyan-100 text-cyan-700">📶 ' + typeStr + '</span>';
-            if(typeStr === 'เบอร์โทร') return '<span class="' + classes + 'bg-green-100 text-green-700">📞 ' + typeStr + '</span>';
-            if(typeStr === 'อีเมล') return '<span class="' + classes + 'bg-orange-100 text-orange-700">✉️ ' + typeStr + '</span>';
-            if(typeStr === 'พร้อมเพย์') return '<span class="' + classes + 'bg-blue-100 text-blue-800">💸 ' + typeStr + '</span>';
-            return '<span class="' + classes + 'bg-gray-100 text-gray-800">' + typeStr + '</span>';
-        }
-
-        var _allStatsData = [];
-        var _activeGroup = '';
-
-        function formatDateThai(raw) {
-            if (!raw) return '-';
-            var monthsTh = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-            var day, mon, year, hour = -1, min = 0;
-            var s = String(raw).trim();
-            var slashMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[,\s]+(\d{1,2}):(\d{2}))?/);
-            if (slashMatch) {
-                day  = parseInt(slashMatch[1], 10);
-                mon  = parseInt(slashMatch[2], 10) - 1;
-                year = parseInt(slashMatch[3], 10);
-                if (slashMatch[4] !== undefined) { hour = parseInt(slashMatch[4], 10); min = parseInt(slashMatch[5], 10); }
-            } else {
-                var dt = new Date(raw);
-                if (!isNaN(dt.getTime())) {
-                    day = dt.getDate(); mon = dt.getMonth(); year = dt.getFullYear();
-                    hour = dt.getHours(); min = dt.getMinutes();
-                }
-            }
-            if (day === undefined) return '<span class="text-gray-500 text-[10px]">' + s + '</span>';
-            var yearBE = (year < 2500) ? year + 543 : year;
-            var dateStr = day + ' ' + monthsTh[mon] + ' ' + yearBE;
-            if (hour >= 0) {
-                var hh = String(hour).padStart(2,'0'), mm = String(min).padStart(2,'0');
-                return '<div class="font-semibold text-gray-700 leading-tight">' + dateStr + '</div><div class="text-[10px] text-emerald-600 font-medium mt-0.5">🕐 ' + hh + ':' + mm + ' น.</div>';
-            }
-            return '<div class="font-semibold text-gray-700">' + dateStr + '</div>';
-        }
-
-        function buildGroupFilterBtns(data) {
-            var groups = {};
-            data.forEach(function(row) { if (row[2]) groups[row[2]] = (groups[row[2]] || 0) + 1; });
-            var container = document.getElementById('group-filter-btns');
-            // เคลียร์ปุ่มเก่ายกเว้น "ทั้งหมด"
-            var allBtn = container.querySelector('[data-group=""]');
-            container.innerHTML = '';
-            allBtn.textContent = 'ทั้งหมด (' + data.length + ')';
-            container.appendChild(allBtn);
-            Object.keys(groups).sort().forEach(function(g) {
-                var btn = document.createElement('button');
-                btn.setAttribute('data-group', g);
-                btn.className = 'group-filter-btn px-3 py-1 rounded-lg text-xs font-bold border-2 border-transparent bg-white/70 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-all';
-                btn.textContent = g + ' (' + groups[g] + ')';
-                btn.onclick = function() { filterByGroup(g); };
-                container.appendChild(btn);
-            });
-        }
-
-        function filterByGroup(group) {
-            _activeGroup = group;
-            document.querySelectorAll('.group-filter-btn').forEach(function(b) {
-                var isActive = b.getAttribute('data-group') === group;
-                b.className = isActive
-                    ? 'group-filter-btn px-3 py-1 rounded-lg text-xs font-bold border-2 theme-border theme-bg-soft theme-text-solid transition-all'
-                    : 'group-filter-btn px-3 py-1 rounded-lg text-xs font-bold border-2 border-transparent bg-white/70 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-all';
-            });
-            var filtered = group ? _allStatsData.filter(function(r) { return r[2] === group; }) : _allStatsData;
-            renderStatsTable(filtered);
-        }
-
-        function renderStatsTable(data) {
-            var tbody = document.getElementById('statsBody');
-            var countEl = document.getElementById('stats-count');
-            tbody.innerHTML = '';
-            if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-400 text-sm">ไม่พบข้อมูลในกลุ่มงานที่เลือก</td></tr>';
-                if (countEl) countEl.textContent = '';
-                return;
-            }
-            if (countEl) countEl.textContent = 'แสดง ' + data.length + ' รายการ' + (_activeGroup ? ' (กลุ่มงาน: ' + _activeGroup + ')' : '');
-            data.slice().reverse().forEach(function(row) {
-                var tr = document.createElement('tr');
-                tr.className = "hover:bg-gray-50/50 transition-colors";
-                // row[0]=ชื่อ QR Code, row[1]=ประเภท, row[2]=กลุ่มงาน, row[3]=ข้อมูล, row[4]=วันที่, row[5]=folderUrl, row[6]=fileId
-                var actions = row[6]
-                    ? '<button onclick="previewQRFromDrive(\'' + row[6] + '\', \'' + row[5] + '\')" class="bg-fuchsia-500 hover:bg-fuchsia-600 text-white p-1.5 rounded-lg shadow-sm transition-all" title="ดูรูป QR"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg></button>'
-                    : '<span class="text-[10px] text-gray-400 italic">ไม่ได้บันทึก Drive</span>';
-                var groupBadge = row[2] ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">' + row[2] + '</span>' : '<span class="text-[10px] text-gray-400 italic">-</span>';
-                var qrNameDisplay = row[0] ? '<span class="font-semibold text-gray-800">' + row[0] + '</span>' : '<span class="text-[10px] text-gray-400 italic">-</span>';
-                tr.innerHTML = '<td data-label="ชื่อ QR Code" class="p-3 text-xs">' + qrNameDisplay + '</td>' +
-                    '<td data-label="ประเภท" class="p-3">' + getTypeBadge(row[1]) + '</td>' +
-                    '<td data-label="กลุ่มงาน" class="p-3">' + groupBadge + '</td>' +
-                    '<td data-label="ข้อมูล" class="p-3 text-xs text-gray-600 truncate max-w-[120px] sm:max-w-[180px]" title="' + row[3] + '">' + row[3] + '</td>' +
-                    '<td data-label="วันที่สร้าง" class="p-3 text-xs leading-relaxed">' + formatDateThai(row[4]) + '</td>' +
-                    '<td data-label="จัดการ" class="p-3 flex gap-2 justify-start sm:justify-center items-center">' + actions + '</td>';
-                tbody.appendChild(tr);
-            });
-        }
-
-        function loadStats() {
-            var tbody = document.getElementById('statsBody');
-            tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center"><div class="spinner border-t-emerald-500"></div><br><span class="text-xs text-gray-500 mt-2 block">กำลังโหลดประวัติ...</span></td></tr>';
-            google.script.run.withSuccessHandler(function(data) {
-                _allStatsData = data || [];
-                _activeGroup = '';
-                if (!data || data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-400 text-sm">ยังไม่มีข้อมูลประวัติในระบบ</td></tr>';
-                    buildGroupFilterBtns([]);
-                    return;
-                }
-                buildGroupFilterBtns(data);
-                // reset ปุ่ม "ทั้งหมด" ให้ active
-                document.querySelectorAll('.group-filter-btn').forEach(function(b) {
-                    var isAll = b.getAttribute('data-group') === '';
-                    b.className = isAll
-                        ? 'group-filter-btn px-3 py-1 rounded-lg text-xs font-bold border-2 theme-border theme-bg-soft theme-text-solid transition-all'
-                        : 'group-filter-btn px-3 py-1 rounded-lg text-xs font-bold border-2 border-transparent bg-white/70 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 transition-all';
-                });
-                renderStatsTable(data);
-            }).getScanStats();
-        }
-
-        function previewQRFromDrive(fileId, folderUrl) {
-            var imageUrl = "https://drive.google.com/thumbnail?id=" + fileId + "&sz=w600";
-            Swal.fire({ title: '<span class="text-emerald-600 text-base">พรีวิว QR Code</span>', html: '<div class="flex flex-col items-center"><img src="' + imageUrl + '" class="w-48 h-48 sm:w-56 sm:h-56 mb-3 rounded-lg shadow-md border object-contain"><p class="text-[10px] sm:text-xs text-gray-500 mb-2">รูปภาพถูกเก็บไว้ใน Drive ของคุณเรียบร้อยแล้ว</p></div>', showCancelButton: true, confirmButtonText: '📂 เปิดโฟลเดอร์', cancelButtonText: '❌ ปิด', confirmButtonColor: '#10b981', cancelButtonColor: '#9ca3af' }).then(function(result) { if (result.isConfirmed) { window.open(folderUrl, '_blank'); } });
-        }
-
-        function fetchSettings() {
-            google.script.run.withSuccessHandler(function(res) {
-                var sb = document.getElementById('sheet-status-box');
-                if (sb) { sb.innerText = res.sheetMessage; sb.className = 'p-3 rounded-xl text-xs font-bold mb-3 ' + (res.sheetReady ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'); }
-                if (res.sheetReady) document.getElementById('btn-setup-sheet').classList.add('hidden');
-                else document.getElementById('btn-setup-sheet').classList.remove('hidden');
-                
-                document.getElementById('setting-drive').value = res.driveId || '';
-                document.getElementById('setting-tracking').checked = res.enableTracking || false;
-                updateQR();
-            }).loadSettings();
-        }
-
-        function setupSheet() { 
-            var btn = document.getElementById('btn-setup-sheet');
-            var original = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span> กำลังจัดการ...'; btn.disabled = true;
-            google.script.run.withSuccessHandler(function() { fetchSettings(); Toast.fire({ icon: 'success', title: 'จัดรูปแบบตารางสำเร็จ' }); btn.innerHTML = original; btn.disabled = false; }).setupSheet();
-        }
-        
-        function saveSettings() {
-            var btn = document.getElementById('btn-save-settings');
-            var original = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span> กำลังบันทึก...'; btn.disabled = true;
-            var data = { 
-                driveId: document.getElementById('setting-drive').value, 
-                enableTracking: document.getElementById('setting-tracking').checked 
-            };
-            google.script.run.withSuccessHandler(function(res) { 
-                Toast.fire({ icon: 'success', title: 'บันทึกการตั้งค่าเรียบร้อย' }); 
-                fetchSettings(); 
-                btn.innerHTML = original; 
-                btn.disabled = false; 
-            }).saveSettings(data);
-        }
-
-        function testConnection() {
-            var btn = document.getElementById('btn-test-conn');
-            var original = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span> ทดสอบ...'; btn.disabled = true; document.getElementById('conn-result').innerHTML = '';
-            google.script.run.withSuccessHandler(function(res) { btn.innerHTML = original; btn.disabled = false; document.getElementById('conn-result').innerHTML = '<div class="p-2.5 rounded-xl flex items-center gap-2 text-xs ' + (res.drive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + ' border border-white"><span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ' + (res.drive ? 'bg-green-500' : 'bg-red-500') + '"></span>' + res.driveMsg + '</div>'; }).testConnection({ driveId: document.getElementById('setting-drive').value });
-        }
-
         function generatePromptPayPayload(id, amount) {
             var t = id.replace(/[^0-9]/g, '');
             if (t.length < 10) return "";
@@ -985,7 +661,7 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="session.js"></script>
+    <script src="session.js?v=2"></script>
     <script src="dynamic.js?v=2"></script>
     <script src="history.js?v=9"></script>
 </body>
