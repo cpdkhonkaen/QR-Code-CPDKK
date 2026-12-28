@@ -4,13 +4,19 @@ const DynamicQR = (() => {
     const list = el('dynamic-list'), input = el('data-url'), note = el('dynamic-note');
     const base = '/rest/v1/qr_dynamic';
     const endpoint = new URL('go.html', location.href);
-    const shortBase = new URL('s/',location.href);
+    const shortBase = new URL('https://cpdkk.pages.dev/');
+    const legacyBase = new URL('s/',location.href);
     const shortList = el('short-list'), formShort = el('short-form'), feedback = el('short-status');
-    const middle = row => row.slug ? shortBase.href + '?' + row.slug : endpoint.href + '#' + row.id;
+    const middle = row => row.slug ? shortBase.href + row.slug : endpoint.href + '#' + row.id;
+    function randomSlug() {
+        const alphabet = 'abcdefghijkmnpqrstuvwxyz23456789';
+        return Array.from(crypto.getRandomValues(new Uint8Array(5)), n => alphabet[n & 31]).join('');
+    }
     function destination(value) {
         const url = new URL(value.trim());
         if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.href.length > 8192 ||
-            (url.origin === endpoint.origin && [endpoint.pathname,shortBase.pathname,shortBase.pathname.slice(0,-1),shortBase.pathname+'index.html'].includes(url.pathname))) throw Error();
+            url.hostname === shortBase.hostname ||
+            (url.origin === endpoint.origin && [endpoint.pathname,legacyBase.pathname,legacyBase.pathname.slice(0,-1),legacyBase.pathname+'index.html'].includes(url.pathname))) throw Error();
         return url.href;
     }
     const date = v => new Date(v).toLocaleString('th-TH');
@@ -190,7 +196,8 @@ const DynamicQR = (() => {
         let target;
         try { target = destination(el('short-url').value); }
         catch { feedback.textContent = 'กรอก URL เว็บไซต์ http หรือ https ที่ไม่ใช่ลิงก์กลางของระบบ'; return; }
-        const slug = el('short-slug').value.trim().toLowerCase() || crypto.randomUUID().slice(0,8);
+        const custom = el('short-slug').value.trim().toLowerCase();
+        let slug = custom || randomSlug();
         if (!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(slug)) {
             feedback.textContent = 'ใช้ a–z และ 0–9 รวม 3–32 ตัว ใส่ขีดกลางได้เฉพาะระหว่างตัวอักษรหรือตัวเลข';
             return;
@@ -198,7 +205,16 @@ const DynamicQR = (() => {
         submit.disabled = true;
         feedback.textContent = '';
         try {
-            const saved = await write(null,{member_id:owner.id,slug,title:slug,target});
+            let saved;
+            for (let attempt = 0; owner === account; attempt++) {
+                try {
+                    saved = await write(null,{member_id:owner.id,slug,title:slug,target});
+                    break;
+                } catch (error) {
+                    if (custom || error.status !== 409 || attempt >= 3) throw error;
+                    slug = randomSlug();
+                }
+            }
             if (owner !== account) return;
             formShort.reset();
             feedback.className = 'text-sm break-all text-emerald-800 font-semibold';
