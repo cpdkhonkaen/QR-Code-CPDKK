@@ -53,27 +53,43 @@ const Members = (() => {
 
     function confirmTrash(row) {
         const restore = !!row.deleted_at;
-        el('trash-heading').textContent = restore ? 'กู้คืนผู้ใช้นี้หรือไม่?' : 'ลบผู้ใช้นี้หรือไม่?';
-        el('trash-name').textContent = row.display_name;
+        el('trash-heading').textContent = restore ? 'กู้คืนผู้ใช้นี้หรือไม่?' : 'ลบบัญชีนี้ถาวรหรือไม่?';
+        el('trash-name').textContent = row.display_name + ' · ' + row.email;
         el('trash-info').textContent = restore
             ? 'บัญชีจะกลับมาในสถานะระงับ พร้อมประวัติ QR เดิม กดเปิดใช้งานเมื่อต้องการให้เข้าใช้ได้อีกครั้ง'
-            : 'บัญชีจะถูกย้ายไปถังขยะและเข้าใช้งานไม่ได้ทันที ประวัติ QR จะยังอยู่ สามารถกู้คืนได้ภายหลัง';
+            : 'ลบแล้วกู้บัญชีไม่ได้ ลิงก์ Dynamic QR เดิมจะหยุดทำงาน ประวัติเดิมยังเก็บแยกไว้ในระบบ สมัครใหม่ด้วยอีเมลเดิมได้โดยเริ่มจากประวัติว่าง';
         const confirm = el('trash-confirm');
-        confirm.textContent = restore ? 'กู้คืน' : 'ย้ายไปถังขยะ';
+        confirm.textContent = restore ? 'กู้คืน' : 'ลบบัญชีถาวร';
         confirm.className = restore ? 'primary' : 'danger';
         confirm.onclick = () => {
             trash.close();
             return run(async () => {
-                const condition = restore ? 'eq.' + encodeURIComponent(row.deleted_at) : 'is.null';
+                if (!restore) {
+                    let removed;
+                    try {
+                        removed = await request('/rest/v1/rpc/qr_delete_account', {
+                            token, method:'POST', body:{member:row.id, expected_email:row.email}
+                        });
+                    } catch (error) {
+                        if (error.status === 401) throw error;
+                        fail('ยืนยันผลลบไม่ได้ กรุณาโหลดรายชื่อใหม่และตรวจอีเมลบัญชี');
+                    }
+                    if (removed !== true) fail('ลบบัญชีไม่สำเร็จ กรุณาโหลดใหม่');
+                    rows = rows.filter(item => item.id !== row.id);
+                    draw();
+                    notify('ลบบัญชีแล้ว สมัครใหม่ด้วยอีเมลเดิมได้');
+                    return;
+                }
+                const condition = 'eq.' + encodeURIComponent(row.deleted_at);
                 const [saved] = await request(api + '&id=eq.' + row.id + '&deleted_at=' + condition, {
                     token, method:'PATCH', headers:{Prefer:'return=representation'},
-                    body:{active:false, deleted_at:restore ? null : new Date().toISOString()}
+                    body:{active:false, deleted_at:null}
                 });
                 if (!saved) fail('ข้อมูลผู้ใช้เปลี่ยนไป กรุณาโหลดรายการใหม่');
                 Object.assign(row, saved);
-                if (restore) filter.value = 'inactive';
+                filter.value = 'inactive';
                 draw();
-                notify(restore ? 'กู้คืนแล้ว บัญชียังระงับอยู่' : 'ย้ายผู้ใช้ไปถังขยะแล้ว');
+                notify('กู้คืนแล้ว บัญชียังระงับอยู่');
             });
         };
         trash.showModal();

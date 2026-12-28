@@ -24,7 +24,7 @@ const QrHistory = (() => {
         list.replaceChildren();
         search.value = byId('my-title').value = result.textContent = status.textContent = '';
         byId('my-save').checked = true;
-        byId('my-display').textContent = account ? 'สวัสดี ' + account.display_name : '';
+        byId('my-display').title = byId('my-display').textContent = account ? 'สวัสดี ' + account.display_name : '';
         byId('member-login').hidden = !!account;
         byId('nav-mine').style.display = account ? 'block' : 'none';
         byId('member-logout').hidden = byId('my-info').hidden = !account;
