@@ -143,6 +143,33 @@ if (embedded && !unified) {
 }
 
 const redirect = '?redirect_to=' + encodeURIComponent(new URL('manage.html', location.href).href);
+const emailField = el('email');
+function cleanEmail(value) {
+    // Strip copy/paste formatting without rewriting the mailbox or its dots.
+    const address = value.replace(/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufe00-\ufe0f]/g, '')
+        .trim().replace(/\s*@\s*/g, '@');
+    // Thai combining marks can be left behind when switching keyboards.
+    const plain = address.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g, '');
+    return /^[\x20-\x7e]*$/.test(plain) ? plain : address;
+}
+
+function prepareEmail() {
+    const value = cleanEmail(emailField.value);
+    if (value !== emailField.value) emailField.value = value;
+    emailField.setCustomValidity('');
+    if (emailField.validity.valueMissing) emailField.setCustomValidity('กรุณากรอกอีเมล');
+    else if (emailField.validity.typeMismatch) {
+        const bad = value.match(/[^\x21-\x7e]/u);
+        emailField.setCustomValidity(bad
+            ? 'พบช่องว่างหรืออักขระที่ใช้ไม่ได้ในอีเมล ตำแหน่งที่ ' + (bad.index + 1)
+            : 'กรุณาตรวจรูปแบบอีเมล เช่น name@example.com');
+    }
+}
+emailField.addEventListener('input', () => emailField.setCustomValidity(''));
+emailField.addEventListener('blur', prepareEmail);
+// Run cleanup before the browser's validation, including Enter and autofill.
+el('login').noValidate = true;
+
 const profileFields = [...el('profile').querySelectorAll('input')];
 function registration(enabled) {
     el('profile').hidden = !enabled;
@@ -162,7 +189,8 @@ function registration(enabled) {
 el('signup').onclick = () => registration(el('profile').hidden);
 el('recover').onclick = () => sendEmail('recover');
 function sendEmail(action) {
-    if (!el('email').reportValidity()) return;
+    prepareEmail();
+    if (!emailField.reportValidity()) return;
     const email = el('email').value.trim(), password = el('password').value;
     const signup = action === 'signup';
     const data = {};
@@ -257,6 +285,8 @@ el('setup').onsubmit = event => {
 
 el('login').onsubmit = event => {
     event.preventDefault();
+    prepareEmail();
+    if (!event.currentTarget.reportValidity()) return;
     if (!el('profile').hidden) return sendEmail('signup');
     run(async () => {
         const email = el('email').value.trim(), password = el('password').value;
