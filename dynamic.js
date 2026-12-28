@@ -22,7 +22,6 @@ const DynamicQR = (() => {
         shortList.replaceChildren();
         formShort.reset();
         feedback.textContent = '';
-        el('nav-short').hidden = !user?.token;
         el('manage-account').hidden = !user?.admin;
         el('dynamic-new').hidden = el('dynamic-panel').hidden = !user?.token;
         if (!user) {

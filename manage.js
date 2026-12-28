@@ -130,6 +130,14 @@ async function showManager() {
 }
 
 let shared = false, managerId;
+el('admin-short').onclick = () => {
+    if (pending || !token) return;
+    if (embedded && shared) {
+        if (canDiscard()) parent.postMessage('open-short-links', location.origin);
+    } else {
+        window.open('./?view=short', '_blank', 'noopener');
+    }
+};
 if (embedded && !unified) {
     window.addEventListener('message', e => {
         if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'manage-session') return;

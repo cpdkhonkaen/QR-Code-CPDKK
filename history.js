@@ -32,8 +32,16 @@ const QrHistory = (() => {
         byId('my-display').title = byId('my-display').textContent = account ? 'สวัสดี ' + account.display_name : '';
         byId('member-login').hidden = !!account;
         byId('nav-mine').style.display = account ? 'block' : 'none';
+        const shortTab = byId('nav-short');
+        shortTab.hidden = !account?.token;
+        shortTab.style.display = account?.token ? 'flex' : 'none';
         byId('member-logout').hidden = byId('my-info').hidden = !account;
-        switchTab('create');
+        const url = new URL(location.href);
+        if (account?.token && url.searchParams.get('view') === 'short') {
+            url.searchParams.delete('view');
+            window.history.replaceState(null,'',url);
+            shortTab.click();
+        } else switchTab('create');
     }
 
     byId('member-logout').onclick = QrSession.logout;

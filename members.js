@@ -9,7 +9,7 @@ const Members = (() => {
 
     function tab(page) {
         el('admin-password').reset();
-        for (const button of el('admin-tabs').querySelectorAll('button')) {
+        for (const button of el('admin-tabs').querySelectorAll('button[aria-controls]')) {
             const selected = button.id === page + '-tab';
             el(button.getAttribute('aria-controls')).hidden = !selected;
             button.setAttribute('aria-pressed', String(selected));

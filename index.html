@@ -710,7 +710,9 @@
 
         function checkAuthOnLoad() {
             applyGuestMode();
-            QrSession.restore();
+            QrSession.restore().then(() => {
+                if (new URLSearchParams(location.search).get('view') === 'short' && !QrSession.account) handleAuth();
+            });
         }
 
         function applyGuestMode() {
@@ -725,7 +727,7 @@
             const frame = dialog.querySelector('iframe');
             const unified = !QrSession.account?.admin;
             dialog.classList.toggle('compact', unified);
-            frame.src = unified ? 'manage.html?v=15&panel=1&login=1' : 'manage.html?v=15&panel=1';
+            frame.src = unified ? 'manage.html?v=16&panel=1&login=1' : 'manage.html?v=16&panel=1';
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);
@@ -742,6 +744,10 @@
                 event.source.postMessage({type:'manage-session',token:QrSession.account.token},location.origin);
             }
             if (event.data === 'login-panel') dialog.classList.add('compact');
+            if (event.data === 'open-short-links' && QrSession.account?.admin) {
+                dialog.close();
+                document.getElementById('nav-short').click();
+            }
             if (event.data === 'manager-panel') dialog.classList.remove('compact');
             if (event.data?.type === 'member-session' && currentUserRole === 'guest') {
                 const account = event.data.account;
@@ -813,7 +819,7 @@
         }
     </script>
     <script src="session.js?v=2"></script>
-    <script src="dynamic.js?v=3"></script>
-    <script src="history.js?v=12"></script>
+    <script src="dynamic.js?v=4"></script>
+    <script src="history.js?v=13"></script>
 </body>
 </html>
