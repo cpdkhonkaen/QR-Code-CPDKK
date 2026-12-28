@@ -125,6 +125,22 @@
             .qr-navigation .theme-text { font-size:14px; line-height:1.2 }
             .qr-account { font-size:13px }
         }
+        .qr-tabs { overflow-x:auto }
+        @media (max-width:520px) {
+            .qr-tabs .nav-btn { font-size:13px; padding-inline:7px }
+            #nav-create>div { display:none }
+        }
+        #section-scan { width:min(100%,620px); margin:auto; flex-direction:column; gap:14px; text-align:center }
+        #section-scan [hidden] { display:none!important }
+        #scan-stage { position:relative; display:grid; place-items:center; min-height:180px; border:2px dashed #9bd9c5; border-radius:18px; overflow:hidden; background:#effbf6 }
+        #scan-stage.dragging { background:#d1fae5; border-color:#047857 }
+        #scan-stage video { width:100%; height:clamp(200px,42dvh,410px); object-fit:contain; background:#102a28 }
+        #scan-stage img { max-width:100%; max-height:36dvh; object-fit:contain }
+        .scan-actions { display:flex; flex-wrap:wrap; gap:10px }
+        .scan-actions>* { display:flex; justify-content:center; align-items:center; gap:7px; flex:1 1 auto; min-height:46px; padding:9px 14px; border-radius:12px; font-weight:600 }
+        .scan-secondary { background:white; border:1px solid #b1dccf; color:#047857 }
+        #scan-status[data-error="true"] { color:#b42335 }
+        #scan-text { display:block; width:100%; padding:12px; resize:vertical; border:1px solid #cee2dc; border-radius:12px; margin:10px 0; background:white }
     </style>
 </head>
 
@@ -150,6 +166,7 @@
                         </div>
                         สร้าง QR
                     </button>
+                    <button id="nav-scan" onclick="switchTab('scan')" class="nav-btn px-4 py-1.5 font-medium text-gray-600 rounded-lg whitespace-nowrap">สแกน QR</button>
                     <button id="nav-mine" class="nav-btn px-3 py-1.5 font-medium text-gray-600 rounded-lg whitespace-nowrap" style="display:none">ประวัติของฉัน</button>
                 </div>
 
@@ -424,6 +441,46 @@
             </div>
         </div>
 
+        <section id="section-scan" class="tab-content glass-card rounded-2xl p-4 sm:p-7" aria-labelledby="scan-heading">
+            <div>
+                <h2 class="theme-text font-bold text-2xl" id="scan-heading">สแกน QR Code</h2>
+                <p class="text-sm text-gray-600 mt-1">เปิดกล้องหรือเลือกรูปภาพเพื่ออ่านข้อมูลใน QR</p>
+            </div>
+            <div id="scan-stage">
+                <button id="scan-pick" class="w-full p-5 text-emerald-800 font-semibold">
+                    <svg viewBox="0 0 80 80" class="mx-auto mb-3 w-20 h-20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+                        <path d="M6 23V12Q6 6 12 6H23M57 6H68Q74 6 74 12V23M74 57V68Q74 74 68 74H57M23 74H12Q6 74 6 68V57"/>
+                        <path d="M21 21h12v12H21zM47 21h12v12H47zM21 47h12v12H21zM47 47h4v5h8m-12 7h3m9 0h1"/>
+                        <path d="M11 40h58" stroke="#10b981"/>
+                    </svg>
+                    เลือกภาพ QR Code
+                    <span class="block mt-1 text-sm font-normal text-gray-600">ลากรูปมาวาง หรือวางภาพจากคลิปบอร์ด</span>
+                </button>
+                <video hidden id="scan-video" autoplay muted playsinline aria-label="ภาพจากกล้อง"></video>
+                <img hidden id="scan-image" alt="ภาพที่เลือกเพื่อสแกน">
+            </div>
+            <input id="scan-file" type="file" accept="image/*">
+            <div class="scan-actions">
+                <button id="scan-camera" class="btn-magic text-white">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span id="scan-camera-label">เปิดกล้อง</span>
+                </button>
+                <button hidden id="scan-flip" class="scan-secondary">สลับกล้อง</button>
+                <button id="scan-upload" class="scan-secondary">อัปโหลดภาพ</button>
+            </div>
+            <p id="scan-status" class="text-sm text-emerald-800" role="status"></p>
+            <div id="scan-result" hidden class="text-left">
+                <label for="scan-text" class="font-bold">ผลการสแกน</label>
+                <textarea id="scan-text" rows="3" dir="auto" readonly spellcheck="false"></textarea>
+                <div class="scan-actions">
+                    <button id="scan-copy" class="btn-magic text-white">คัดลอก</button>
+                    <a id="scan-open" hidden class="scan-secondary" target="_blank" rel="noopener noreferrer">เปิดลิงก์</a>
+                    <button id="scan-clear" class="scan-secondary">ล้างผล</button>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500">อ่านภาพบนอุปกรณ์นี้เท่านั้น ไม่บันทึกผลสแกนลงประวัติ โปรดตรวจสอบลิงก์ก่อนเปิด</p>
+        </section>
+
         <section id="section-mine" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
             <div id="dynamic-panel" hidden class="mb-6 border-b pb-4">
                 <div class="flex items-center justify-between"><h2 class="font-bold text-xl theme-text">Dynamic QR</h2><button class="border rounded-lg p-2" id="dynamic-refresh">โหลดใหม่</button></div>
@@ -465,6 +522,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="vendor/qrcode.js"></script>
     <script src="vendor/jsQR.js"></script>
+    <script src="scanner.js?v=1"></script>
     <script src="qr-render.js?v=2"></script>
     <script src="qr-export.js?v=4"></script>
 
@@ -616,6 +674,7 @@
         }
 
         function openLogoManager() {
+            window.QRScanner?.stop();
             const dialog = document.getElementById('logo-admin');
             const frame = dialog.querySelector('iframe');
             const unified = !QrSession.account?.admin;
@@ -651,6 +710,7 @@
         function handleAuth() { openLogoManager(); }
 
         function switchTab(tab) {
+            if (tab !== 'scan') window.QRScanner?.reset();
             document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
             document.getElementById('section-' + tab).classList.add('active');
             document.querySelectorAll('.nav-btn').forEach(function(btn) { btn.className = 'nav-btn px-4 py-1.5 font-medium text-gray-600 hover:text-gray-900 rounded-lg transition-all whitespace-nowrap'; });
