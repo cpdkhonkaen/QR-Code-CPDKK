@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=10">
+    <link rel="stylesheet" href="manage.css?v=11">
     <script src="logos.js?v=2" defer></script>
     <script src="session.js" defer></script>
     <script src="manage.js?v=11" defer></script>
-    <script src="members.js?v=11" defer></script>
+    <script src="members.js?v=12" defer></script>
 </head>
 <body>
     <header><nav>
@@ -94,6 +94,17 @@
                         <small>พื้นที่ตารางประวัติรวมดัชนีและพื้นที่ที่ฐานข้อมูลยังเก็บไว้หลังลบรายการ ยอดประวัติและโลโก้รวมอยู่ในตัวเลขด้านบนแล้ว</small>
                     </section>
                 </div>
+                <section class="card cleanup">
+                    <h2>ล้างประวัติ QR ของทุกบัญชี</h2>
+                    <p>เลือกเดือนหรือทั้งปีตามวันที่สร้าง (เวลาไทย) ระบบจะข้ามรายการติดดาว และเก็บบัญชี โลโก้ และลิงก์ Dynamic QR ไว้</p>
+                    <div class="cleanup-tools">
+                        <label>ปี พ.ศ.<select id="clean-year"></select></label>
+                        <label>ช่วงเวลา<select id="clean-month"></select></label>
+                        <button id="clean-preview">ตรวจจำนวนก่อนล้าง</button>
+                    </div>
+                    <p id="clean-summary" role="status"></p>
+                    <button hidden class="danger" id="clean-open">ล้างประวัติ…</button>
+                </section>
                 <p><a href="https://supabase.com/dashboard/org/cdsubwgoslvntfazuimu/usage" target="_blank" rel="noopener noreferrer">ดูโควตารวมองค์กร ปริมาณรับส่งข้อมูล และผู้ใช้รายเดือนใน Supabase ↗</a></p>
             </section>
             <section id="password-page" hidden>
@@ -154,6 +165,12 @@
         </section>
         <div id="message" role="status" aria-live="polite"></div>
     </main>
+    <dialog id="clean-dialog" aria-labelledby="clean-heading">
+        <h2 id="clean-heading">ยืนยันล้างประวัติถาวร?</h2>
+        <p id="clean-description"></p>
+        <p>รายการที่ลบจะกู้คืนจากเว็บไม่ได้</p>
+        <div class="bar"><button id="clean-cancel" autofocus>ยกเลิก</button><button class="danger" id="clean-confirm">ยืนยันล้างถาวร</button></div>
+    </dialog>
     <dialog id="member-trash" aria-labelledby="trash-heading">
         <h2 id="trash-heading"></h2>
         <strong id="trash-name"></strong>

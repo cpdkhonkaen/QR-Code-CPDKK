@@ -125,3 +125,11 @@ dialog strong { overflow-wrap:anywhere }
 .usage-detail dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr)); gap:14px }
 .usage-detail dt { color:#526776; font-size:14px }
 .usage-detail dd { margin:4px 0 0; font-size:16px; font-weight:bold }
+
+.cleanup { margin-top:16px }
+.cleanup-tools { display:flex; flex-wrap:wrap; gap:12px; align-items:end }
+.cleanup-tools label { margin:0; flex:1; min-width:120px }
+.cleanup-tools select { display:block; width:100%; margin-top:5px; padding:8px; min-height:42px; border-radius:10px; background:white; color:inherit; border:1px solid var(--line); font:inherit }
+#clean-summary { font-weight:600; color:#23453d; margin:14px 0 0 }
+#clean-open { margin-top:12px }
+#clean-dialog .bar { flex-wrap:wrap }

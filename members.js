@@ -26,7 +26,67 @@ const Members = (() => {
         el(id + '-used').textContent = mb(bytes) + ' / ' + label;
         el(id + '-pct').textContent = (percent > 0 && percent < 0.01 ? '< 0.01' : number(percent)) + '%';
     }
+    const cleanYear = el('clean-year'), cleanMonth = el('clean-month');
+    const cleanDialog = el('clean-dialog'), summary = el('clean-summary');
+    const today = new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric'}).formatToParts(new Date());
+    const part = key => Number(today.find(p=>p.type===key).value);
+    for (let year=part('year');year>=2026;year--) cleanYear.add(new Option(year+543,year));
+    for (let month=1;month<=12;month++) {
+        const label = new Date(2026,month-1,1).toLocaleString('th-TH',{month:'long'});
+        cleanMonth.add(new Option(label,month));
+    }
+    cleanMonth.add(new Option('ทั้งปี',0));
+    cleanMonth.value = String(part('month'));
+    let preview;
+    function resetPreview() {
+        preview = null;
+        el('clean-open').hidden = true;
+        summary.textContent = '';
+        cleanDialog.close();
+    }
+    cleanYear.onchange = cleanMonth.onchange = resetPreview;
+    const cleanup = body => request('/rest/v1/rpc/qr_history_cleanup',{token,method:'POST',body});
+    el('clean-preview').onclick = () => run(async () => {
+        resetPreview();
+        const period = {yr:Number(cleanYear.value),mo:Number(cleanMonth.value)};
+        const label = cleanMonth.selectedOptions[0].text + ' ' + cleanYear.selectedOptions[0].text;
+        const report = await cleanup({...period,preview_key:null});
+        summary.textContent = label + ' • ลบได้ ' + number(report.eligible) +
+            ' รายการ • เก็บรายการติดดาว ' + number(report.protected) + ' รายการ';
+        if (report.eligible > 0) {
+            preview = {...period,preview_key:report.preview_key};
+            el('clean-open').hidden = false;
+        }
+        notify('');
+    });
+    el('clean-open').onclick = () => {
+        if (!preview) return;
+        el('clean-description').textContent = 'ประวัติ QR ของทุกบัญชี • ' + summary.textContent;
+        cleanDialog.showModal();
+    };
+    el('clean-cancel').onclick = () => cleanDialog.close();
+    el('clean-confirm').onclick = async () => {
+        if (!preview || pending) return;
+        const body = preview;
+        resetPreview();
+        let done;
+        await run(async () => {
+            try {
+                done = await cleanup(body);
+            } catch (error) {
+                if (error.status === 409) fail('รายการเปลี่ยนไป ยังไม่ได้ลบ กรุณาตรวจจำนวนใหม่');
+                throw error;
+            }
+        });
+        if (done) {
+            usage();
+            summary.textContent = 'ล้างแล้ว ' + number(done.removed) + ' รายการ • เก็บรายการติดดาว ' +
+                number(done.protected) + ' รายการ';
+        }
+    };
+
     function usage() {
+        resetPreview();
         tab('usage');
         el('usage-data').hidden = true;
         el('usage-status').textContent = 'กำลังอ่านข้อมูล…';
@@ -188,6 +248,7 @@ const Members = (() => {
         open() { el('admin-tabs').hidden = false; tab('logos'); },
         clear() {
             rows = [];
+            resetPreview();
             el('usage-data').hidden = true;
             el('usage-status').textContent = '';
             search.value = filter.value = input.value = '';

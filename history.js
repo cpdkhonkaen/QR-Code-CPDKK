@@ -7,6 +7,8 @@ const QrHistory = (() => {
     const kinds = {url:'ลิงก์', text:'ข้อความ', wifi:'Wi-Fi', phone:'โทรศัพท์', email:'อีเมล', promptpay:'พร้อมเพย์'};
     const members = '/rest/v1/qr_members?select=id,display_name';
     const history = '/rest/v1/qr_history?select=';
+    const starFilter = byId('star-filter'), starCount = byId('star-count');
+    let onlyStarred = false, savingStar = false;
     let user, sequence = 0, timer;
 
     function api(account, path, method = 'GET', body) {
@@ -17,6 +19,9 @@ const QrHistory = (() => {
 
     function setUser(account) {
         user = account;
+        onlyStarred = false;
+        starFilter.setAttribute('aria-pressed','false');
+        starCount.textContent = 'ติดดาว 0/20';
         DynamicQR.reset(account);
         sequence++;
         clearTimeout(timer);
@@ -154,6 +159,49 @@ const QrHistory = (() => {
         }
     });
 
+    const starSlots = account => api(account, history + 'star_slot&star_slot=not.is.null&limit=20');
+
+    function paintStar(row, button, remove) {
+        const on = row.star_slot != null;
+        button.textContent = on ? '★' : '☆';
+        button.title = on ? 'เอาดาวออก' : 'ติดดาวเพื่อป้องกันการล้างประวัติ';
+        button.setAttribute('aria-label',button.title + ' ' + row.title);
+        button.setAttribute('aria-pressed',String(on));
+        remove.hidden = on;
+    }
+
+    async function toggleStar(row, button, remove) {
+        if (savingStar || !user) return;
+        const account = user;
+        savingStar = button.disabled = true;
+        try {
+            const slots = await starSlots(account);
+            if (user !== account || !button.isConnected) return;
+            const adding = row.star_slot == null;
+            const free = Array.from({length:20},(_,i)=>i+1).find(n=>!slots.some(s=>s.star_slot===n));
+            if (adding && !free) {
+                starCount.textContent = 'ติดดาว 20/20';
+                return Swal.fire('ติดดาวครบ 20 รายการแล้ว','เอาดาวออกจากรายการอื่นก่อนเพิ่มรายการใหม่','info');
+            }
+            const condition = adding ? 'is.null' : 'eq.' + row.star_slot;
+            const [saved] = await api(account,history+'id,star_slot&id=eq.'+row.id+'&star_slot='+condition,
+                'PATCH',{star_slot:adding ? free : null});
+            if (user !== account) return;
+            if (!saved) throw Error();
+            row.star_slot = saved.star_slot;
+            paintStar(row,button,remove);
+            if (onlyStarred || !button.isConnected) return load();
+            starCount.textContent = 'ติดดาว ' + (slots.length + (adding ? 1 : -1)) + '/20';
+        } catch {
+            if (user === account) {
+                load();
+                Swal.fire('เปลี่ยนดาวไม่ได้','กำลังโหลดข้อมูลล่าสุด กรุณาลองอีกครั้ง','warning');
+            }
+        } finally {
+            savingStar = button.disabled = false;
+        }
+    }
+
     function render(row) {
         const block = document.createElement('tr');
         const name = document.createElement('button');
@@ -162,7 +210,11 @@ const QrHistory = (() => {
         name.title = row.title + ' • แตะเพื่อขยายหรือย่อชื่อ';
         name.setAttribute('aria-expanded', 'false');
         name.onclick = () => name.setAttribute('aria-expanded', String(name.getAttribute('aria-expanded') !== 'true'));
-        block.insertCell().append(name);
+        const title = document.createElement('div'), star = document.createElement('button');
+        title.className = 'history-title';
+        star.className = 'star-toggle';
+        title.append(star,name);
+        block.insertCell().append(title);
         const destination = block.insertCell();
         destination.textContent = '—';
         block.insertCell().textContent = kinds[row.kind] + ' · ' + row.format.toUpperCase();
@@ -171,6 +223,8 @@ const QrHistory = (() => {
         actions.innerHTML = '<button class="border">ดู / ดาวน์โหลด</button><button class="history-delete">ลบ</button>';
         actions.firstChild.onclick = () => action(row, false);
         actions.lastChild.onclick = () => action(row, true);
+        paintStar(row,star,actions.lastChild);
+        star.onclick = () => toggleStar(row,star,actions.lastChild);
         list.append(block);
         if (row.kind === 'url') {
             const box = document.createElement('div');
@@ -202,17 +256,25 @@ const QrHistory = (() => {
                 QrSession.start(null);
                 return Swal.fire('รหัสใช้ไม่ได้แล้ว กรุณาติดต่อผู้ดูแล');
             }
-            const rows = await api(user, history + 'id,title,kind,format,created_at,destination_url&order=created_at.desc,id.desc&limit=21&offset=' +
-                list.childElementCount + (query ? '&title=ilike.*' + encodeURIComponent(query) + '*' : ''));
+            const [slots,rows] = await Promise.all([starSlots(user),api(user, history +
+                'id,title,kind,format,created_at,destination_url,star_slot' + (onlyStarred ? '&star_slot=not.is.null' : '') +
+                '&order=created_at.desc,id.desc&limit=21&offset=' +
+                list.childElementCount + (query ? '&title=ilike.*' + encodeURIComponent(query) + '*' : ''))]);
             if (id !== sequence) return;
+            starCount.textContent = 'ติดดาว ' + slots.length + '/20';
             rows.slice(0,20).forEach(render);
             more.hidden = rows.length <= 20;
             status.textContent = list.childElementCount ? 'เรียงจากล่าสุด • ดาวน์โหลดซ้ำได้เป็น PNG' :
-                query ? 'ไม่พบชื่อที่ค้นหา' : 'ยังไม่มีประวัติ เมื่อดาวน์โหลด QR พร้อมเลือกเก็บภาพ รายการจะแสดงที่นี่';
+                query ? 'ไม่พบชื่อที่ค้นหา' : onlyStarred ? 'ยังไม่มีรายการติดดาว กด ☆ ที่หน้าชื่อ QR เพื่อติดดาว' : 'ยังไม่มีประวัติ เมื่อดาวน์โหลด QR พร้อมเลือกเก็บภาพ รายการจะแสดงที่นี่';
         } catch {
             if (id === sequence) status.textContent = 'โหลดประวัติไม่ได้ กรุณาลองใหม่';
         }
     }
+    starFilter.onclick = () => {
+        onlyStarred = !onlyStarred;
+        starFilter.setAttribute('aria-pressed',String(onlyStarred));
+        load();
+    };
     byId('nav-mine').onclick = () => { switchTab('mine'); load(); DynamicQR.load(); };
     byId('my-refresh').onclick = () => load();
     more.onclick = () => load(true);

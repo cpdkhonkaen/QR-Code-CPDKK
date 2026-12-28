@@ -55,7 +55,10 @@
         .history-table tbody tr { border-top:1px solid #e5edea }
         .history-table tbody tr:hover { background:#f6fbf9 }
         .history-table th:first-child { width:calc(50% - 247px) }
-        .history-table button.history-name { display:block; max-width:100%; padding:4px 0; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+        .history-title { display:flex; align-items:center; gap:4px }
+        .history-table button.star-toggle { flex:none; min-width:38px; min-height:38px; font-size:22px; line-height:1; color:#64748b; padding:4px }
+        .history-table button.star-toggle[aria-pressed="true"], #star-filter[aria-pressed="true"] { background:#fef3c7; color:#92400e; border-color:#fcd34d }
+        .history-table button.history-name { min-width:0; display:block; max-width:100%; padding:4px 0; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
         .history-table button.history-name[aria-expanded="true"] { white-space:normal; overflow-wrap:anywhere }
         .history-table button.history-name:hover { color:#047857; text-decoration:underline; background:transparent }
         .history-table th:nth-child(3) { width:130px }
@@ -430,6 +433,11 @@
                 <h2 class="text-xl font-bold theme-text">ประวัติการสร้าง QR ของฉัน</h2>
                 <button id="my-refresh" class="rounded-lg bg-white border px-3 py-2 text-sm">โหลดใหม่</button>
             </div>
+            <div class="flex flex-wrap gap-3 items-center mt-3 text-sm">
+                <button id="star-filter" aria-pressed="false" class="border rounded-lg px-3 py-2">★ เฉพาะที่ติดดาว</button>
+                <strong id="star-count" class="text-amber-700">ติดดาว 0/20</strong>
+                <span class="text-gray-600">รายการติดดาวจะไม่ถูกล้างเมื่อผู้ดูแลล้างประวัติ</span>
+            </div>
             <input id="my-search" type="search" placeholder="ค้นหาชื่อ QR" aria-label="ค้นหาชื่อ QR" class="border rounded-lg w-full p-2 my-4">
             <p id="my-status" role="status" class="text-sm text-gray-600"></p>
             <div class="history-scroll" tabindex="0" role="region" aria-label="ประวัติ QR เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์">
@@ -612,7 +620,7 @@
             const frame = dialog.querySelector('iframe');
             const unified = !QrSession.account?.admin;
             dialog.classList.toggle('compact', unified);
-            frame.src = unified ? 'manage.html?v=13&panel=1&login=1' : 'manage.html?v=13&panel=1';
+            frame.src = unified ? 'manage.html?v=14&panel=1&login=1' : 'manage.html?v=14&panel=1';
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);
@@ -699,6 +707,6 @@
     </script>
     <script src="session.js?v=2"></script>
     <script src="dynamic.js?v=2"></script>
-    <script src="history.js?v=11"></script>
+    <script src="history.js?v=12"></script>
 </body>
 </html>
