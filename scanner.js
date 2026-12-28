@@ -9,7 +9,8 @@ window.QRScanner = (() => {
     const ctx = canvas.getContext('2d', {willReadFrequently:true});
     let stream, timer, generation = 0, cameraOn = false, facing = 'environment', imageUrl;
 
-    function message(text, error = false) {
+    function message(text, error = false, success = false) {
+        status.dataset.success = String(success);
         status.dataset.error = String(error);
         status.textContent = text;
     }
@@ -55,7 +56,8 @@ window.QRScanner = (() => {
                 }
             } catch { /* Invalid URLs are displayed as plain text. */ }
         }
-        message('อ่าน QR Code สำเร็จ');
+        message('สแกนสำเร็จแล้ว', false, true);
+        window.Toast?.fire({icon:'success', title:status.textContent, position:'top', timer:1800});
         get('result').scrollIntoView({block:'nearest'});
     }
 
