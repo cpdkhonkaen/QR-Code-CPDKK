@@ -101,7 +101,7 @@
         #my-display { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-inline:4px }
         #my-display:empty { display:none }
         .qr-account button { flex-shrink:0 }
-        @media (max-width: 1080px) {
+        @media (max-width: 1280px) {
             .qr-navigation:has(#member-logout:not([hidden])) { grid-template-columns:auto minmax(0,1fr) }
             .qr-navigation:has(#member-logout:not([hidden])) .qr-tabs { grid-area:2 / 1 / 3 / -1; justify-self:center }
         }
@@ -112,7 +112,7 @@
             .qr-navigation:has(#member-logout:not([hidden])) .qr-tabs { grid-row:3 }
         }
         .qr-navigation button { min-height:44px }
-        .qr-tabs #nav-create, .qr-tabs #nav-scan {
+        .qr-tabs #nav-create, .qr-tabs #nav-scan, .qr-tabs #nav-short:not([hidden]) {
             display:flex; align-items:center; justify-content:center; gap:6px;
         }
         @media (max-width: 880px) {
@@ -126,13 +126,15 @@
             .qr-account { font-size:13px }
         }
         .qr-tabs { overflow-x:auto }
+        #nav-short[hidden] { display:none!important }
         .qr-tab-icon { display:grid; place-items:center; width:22px; height:22px; flex:none; border-radius:5px; color:#047857; background:#e0f5ec }
         #nav-scan .qr-tab-icon { width:28px; height:28px; border-radius:9px }
         #nav-scan:not(.theme-gradient) .qr-tab-icon { color:#1769ee; background:#e8f1ff }
         .theme-gradient .qr-tab-icon { color:white; background:#ffffff29; box-shadow:inset 0 0 0 1px #ffffff55 }
         .qr-tab-icon svg { width:18px; height:18px }
         @media (max-width:520px) {
-            .qr-tabs #nav-create, .qr-tabs #nav-scan { flex-direction:column; gap:2px }
+            .qr-tabs #nav-create, .qr-tabs #nav-scan, .qr-tabs #nav-short { flex-direction:column; gap:2px }
+            .qr-tabs:has(#nav-short:not([hidden])) { display:grid; grid-template-columns:1fr 1fr; width:100% }
             .qr-tabs .nav-btn { font-size:clamp(11px,3vw,13px); padding-inline:clamp(4px,1.5vw,7px) }
         }
         #section-scan { width:min(100%,620px); margin:auto; flex-direction:column; gap:14px; text-align:center }
@@ -187,6 +189,10 @@
                             </svg>
                         </span>
                         สแกน QR Code
+                    </button>
+                    <button hidden id="nav-short" class="nav-btn px-4 py-1.5 font-medium text-gray-600 rounded-lg whitespace-nowrap">
+                        <span class="qr-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg></span>
+                        Smart Short Link
                     </button>
                     <button id="nav-mine" class="nav-btn px-3 py-1.5 font-medium text-gray-600 rounded-lg whitespace-nowrap" style="display:none">ประวัติของฉัน</button>
                 </div>
@@ -502,6 +508,25 @@
             <p class="text-xs text-gray-500">อ่านภาพบนอุปกรณ์นี้เท่านั้น ไม่บันทึกผลสแกนลงประวัติ โปรดตรวจสอบลิงก์ก่อนเปิด</p>
         </section>
 
+        <section id="section-short" class="tab-content glass-card rounded-2xl p-5 sm:p-8 flex-col gap-5 max-w-4xl mx-auto w-full" aria-labelledby="short-heading">
+            <header class="text-center">
+                <h2 id="short-heading" class="theme-text font-bold text-2xl">Smart Short Link</h2>
+                <p class="text-sm text-gray-600 mt-1">ย่อลิงก์ยาวให้จำง่าย สำหรับแชร์และประชาสัมพันธ์</p>
+            </header>
+            <form id="short-form" class="grid gap-3 min-w-0">
+                <label class="font-semibold">ลิงก์ปลายทาง
+                    <input id="short-url" class="block w-full rounded-xl border p-3 mt-1 font-normal" type="url" required maxlength="8192" placeholder="https://example.com/..." spellcheck="false">
+                </label>
+                <label class="font-semibold">ชื่อย่อ (เว้นว่างให้ระบบตั้งให้)
+                    <input id="short-slug" class="block w-full rounded-xl border p-3 mt-1 font-normal" placeholder="เช่น meeting69" maxlength="32" autocapitalize="none" spellcheck="false">
+                </label>
+                <p class="text-sm text-gray-600">ใช้ตัวอักษรอังกฤษ ตัวเลข หรือขีดกลาง 3–32 ตัว ระบบจะใช้ตัวพิมพ์เล็ก เมื่อสร้างแล้วแก้ไขปลายทางได้ แต่เปลี่ยนชื่อย่อไม่ได้</p>
+                <button class="btn-magic rounded-xl p-3 text-white font-bold">ย่อลิงก์</button>
+                <p id="short-status" class="text-sm break-all" role="status"></p>
+            </form>
+            <div class="flex items-center justify-between"><h3 class="font-bold text-lg theme-text">รายการลิงก์สั้น</h3><button id="short-refresh" class="border rounded-lg p-2 text-sm">โหลดใหม่</button></div>
+            <div id="short-list" class="text-sm"></div>
+        </section>
         <section id="section-mine" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
             <div id="dynamic-panel" hidden class="mb-6 border-b pb-4">
                 <div class="flex items-center justify-between"><h2 class="font-bold text-xl theme-text">Dynamic QR</h2><button class="border rounded-lg p-2" id="dynamic-refresh">โหลดใหม่</button></div>
@@ -731,6 +756,7 @@
         function handleAuth() { openLogoManager(); }
 
         function switchTab(tab) {
+            if (tab === 'short' && document.getElementById('nav-short').hidden) return;
             if (tab !== 'scan') window.QRScanner?.reset();
             document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
             document.getElementById('section-' + tab).classList.add('active');
@@ -787,7 +813,7 @@
         }
     </script>
     <script src="session.js?v=2"></script>
-    <script src="dynamic.js?v=2"></script>
+    <script src="dynamic.js?v=3"></script>
     <script src="history.js?v=12"></script>
 </body>
 </html>

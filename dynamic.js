@@ -4,13 +4,25 @@ const DynamicQR = (() => {
     const list = el('dynamic-list'), input = el('data-url'), note = el('dynamic-note');
     const base = '/rest/v1/qr_dynamic';
     const endpoint = new URL('go.html', location.href);
-    const middle = row => endpoint.href + '#' + row.id;
+    const shortBase = new URL('s/',location.href);
+    const shortList = el('short-list'), formShort = el('short-form'), feedback = el('short-status');
+    const middle = row => row.slug ? shortBase.href + '?' + row.slug : endpoint.href + '#' + row.id;
+    function destination(value) {
+        const url = new URL(value.trim());
+        if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.href.length > 8192 ||
+            (url.origin === endpoint.origin && [endpoint.pathname,shortBase.pathname,shortBase.pathname.slice(0,-1),shortBase.pathname+'index.html'].includes(url.pathname))) throw Error();
+        return url.href;
+    }
     const date = v => new Date(v).toLocaleString('th-TH');
     let account, sequence = 0;
     function reset(user) {
         account = user;
         sequence++;
         list.replaceChildren();
+        shortList.replaceChildren();
+        formShort.reset();
+        feedback.textContent = '';
+        el('nav-short').hidden = !user?.token;
         el('manage-account').hidden = !user?.admin;
         el('dynamic-new').hidden = el('dynamic-panel').hidden = !user?.token;
         if (!user) {
@@ -23,7 +35,7 @@ const DynamicQR = (() => {
         setDataType('url');
         input.value = middle(row);
         el('my-title').value = row.title;
-        note.textContent = 'พร้อมดาวน์โหลด Dynamic QR • เปลี่ยนปลายทางใน “ประวัติของฉัน”';
+        note.textContent = row.slug ? 'เปลี่ยนปลายทางได้ใน Smart Short Link' : 'พร้อมดาวน์โหลด Dynamic QR • เปลี่ยนปลายทางใน “ประวัติของฉัน”';
         el('dynamic-new').hidden = true;
         updateQR();
         input.scrollIntoView({block:'center'});
@@ -53,27 +65,24 @@ const DynamicQR = (() => {
             form.append(wrap);
             return box;
         }
-        const title = field('ชื่อ QR','text',row?.title || el('my-title').value || 'QR ลิงก์',100);
+        const title = field(row?.slug ? 'ชื่อลิงก์' : 'ชื่อ QR','text',row?.title || el('my-title').value || 'QR ลิงก์',100);
         const url = field('URL ปลายทาง','url',row?.target || input.value.trim(),8192);
         const start = field('เริ่มใช้งาน (เว้นว่างเพื่อเริ่มทันที)','datetime-local',localTime(row?.starts_at));
         const end = field('สิ้นสุด (เว้นว่างหากไม่หมดอายุ)','datetime-local',localTime(row?.ends_at));
         form.onsubmit = e => e.preventDefault();
         const result = await Swal.fire({
-            title:row ? 'แก้ไข Dynamic QR' : 'สร้าง Dynamic QR', html:form,
+            title:row?.slug ? 'แก้ไขลิงก์สั้น' : row ? 'แก้ไข Dynamic QR' : 'สร้าง Dynamic QR', html:form,
             confirmButtonText:row ? 'บันทึก' : 'สร้างลิงก์กลาง', confirmButtonColor:'#047857',
             showCancelButton:true,cancelButtonText:'ยกเลิก',showLoaderOnConfirm:true,
             allowOutsideClick:() => !Swal.isLoading(),
             preConfirm:async () => {
                 const invalid = message => { Swal.showValidationMessage(message); return false; };
                 let target;
-                try { target = new URL(url.value.trim()); } catch { return invalid('กรอก URL ให้ครบ เช่น https://example.com'); }
-                if (!['http:','https:'].includes(target.protocol) || target.username || target.password ||
-                    target.href.length > 8192 || (target.origin === endpoint.origin && target.pathname === endpoint.pathname))
-                    return invalid('ใช้ URL เว็บไซต์ http หรือ https ที่ไม่ใช่ลิงก์กลางของระบบ');
-                if (!title.value.trim()) return invalid('กรุณาระบุชื่อ QR');
+                try { target = destination(url.value); } catch { return invalid('กรอก URL เว็บไซต์ เช่น https://example.com ที่ไม่ใช่ลิงก์กลางของระบบ'); }
+                if (!title.value.trim()) return invalid('กรุณาระบุชื่อ');
                 if (start.value && end.value && start.value >= end.value) return invalid('เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม');
                 if (owner !== account) return invalid('กรุณาเข้าสู่ระบบใหม่');
-                const body = {title:title.value.trim(),target:target.href,
+                const body = {title:title.value.trim(),target,
                     starts_at:start.value ? new Date(start.value).toISOString() : null,
                     ends_at:end.value ? new Date(end.value).toISOString() : null};
                 if (!row) body.member_id = owner.id;
@@ -82,7 +91,7 @@ const DynamicQR = (() => {
             }
         });
         if (result.isConfirmed && owner === account) {
-            if (row) await load();
+            if (row) await load(!!row.slug);
             else show(result.value);
         }
     }
@@ -107,6 +116,14 @@ const DynamicQR = (() => {
         url.className = 'truncate text-slate-600';
         url.title = url.textContent = row.target;
         info.append(heading,url);
+        if (row.slug) {
+            const address = document.createElement('a');
+            address.href = address.textContent = middle(row);
+            address.target = '_blank';
+            address.rel = 'noopener noreferrer';
+            address.className = 'block break-all text-emerald-700 underline font-semibold';
+            heading.after(address);
+        }
         if (owner) {
             const line = document.createElement('p');
             line.className = 'text-xs text-emerald-800 break-words';
@@ -134,13 +151,13 @@ const DynamicQR = (() => {
             catch { prompt('คัดลอก URL',value); }
         }
         button('สร้างภาพ',()=>show(row));
-        button('คัดลอกลิงก์กลาง',()=>copy(middle(row)));
+        button(row.slug ? 'คัดลอกลิงก์สั้น' : 'คัดลอกลิงก์กลาง',()=>copy(middle(row)));
         button('คัดลอกปลายทาง',()=>copy(row.target));
         button('แก้ไข',()=>edit(row));
         button(row.active ? 'พัก' : 'เปิดใช้',async () => {
             if (!confirm((row.active ? 'พักลิงก์ ' : 'เปิดลิงก์ ') + row.title + '?')) return;
             await write(row,{active:!row.active});
-            await load();
+            await load(!!row.slug);
         });
         button('สถิติ / ประวัติ',() => {
             const log = document.createElement('div');
@@ -150,20 +167,49 @@ const DynamicQR = (() => {
                 '\n\nประวัติการเปลี่ยนปลายทาง\n' + (row.edits.map(e=>date(e.at)+'\n'+e.from+' → '+e.to).join('\n\n') || 'ยังไม่มี');
             return Swal.fire({titleText:row.title,html:log,confirmButtonText:'ปิด'});
         });
-        list.append(box);
+        (row.slug ? shortList : list).append(box);
     }
-    async function load() {
+    async function load(short = false) {
         if (!account?.token) return;
+        const panel = short ? shortList : list;
         const version = ++sequence;
-        list.textContent = 'กำลังโหลด…';
+        panel.textContent = 'กำลังโหลด…';
         try {
-            const rows = await LogoLibrary.request(base+'?select=*'+(account.admin ? ',owner:qr_members(display_name,job_title,work_group)' : '')+'&order=created_at.desc',{token:account.token});
+            const rows = await LogoLibrary.request(base+'?select=*'+(account.admin ? ',owner:qr_members(display_name,job_title,work_group)' : '')+'&slug='+(short?'not.is.null':'is.null')+'&order=created_at.desc',{token:account.token});
             if (version !== sequence) return;
-            list.textContent = rows.length ? (account.admin ? 'ผู้ดูแลเห็นรายการของทุกบัญชี' : '') : 'ยังไม่มี Dynamic QR';
+            panel.textContent = rows.length ? (account.admin ? 'ผู้ดูแลเห็นรายการของทุกบัญชี' : '') : short ? 'ยังไม่มีลิงก์สั้น' : 'ยังไม่มี Dynamic QR';
             rows.forEach(row => render(row,row.owner));
-        } catch { if (version === sequence) list.textContent = 'โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
+        } catch { if (version === sequence) panel.textContent = 'โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
     }
+    el('nav-short').onclick = () => { if (account?.token) { switchTab('short'); load(true); } };
+    el('short-refresh').onclick = () => load(true);
+    formShort.onsubmit = async event => {
+        event.preventDefault();
+        const owner = account, submit = formShort.querySelector('button');
+        if (!owner?.token || submit.disabled) return;
+        feedback.className = 'text-sm break-all text-red-700';
+        let target;
+        try { target = destination(el('short-url').value); }
+        catch { feedback.textContent = 'กรอก URL เว็บไซต์ http หรือ https ที่ไม่ใช่ลิงก์กลางของระบบ'; return; }
+        const slug = el('short-slug').value.trim().toLowerCase() || crypto.randomUUID().slice(0,8);
+        if (!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(slug)) {
+            feedback.textContent = 'ใช้ a–z และ 0–9 รวม 3–32 ตัว ใส่ขีดกลางได้เฉพาะระหว่างตัวอักษรหรือตัวเลข';
+            return;
+        }
+        submit.disabled = true;
+        feedback.textContent = '';
+        try {
+            const saved = await write(null,{member_id:owner.id,slug,title:slug,target});
+            if (owner !== account) return;
+            formShort.reset();
+            feedback.className = 'text-sm break-all text-emerald-800 font-semibold';
+            feedback.textContent = 'สร้างลิงก์แล้ว • ' + middle(saved);
+            await load(true);
+        } catch (err) {
+            if (owner === account) feedback.textContent = err.status === 409 ? 'ชื่อย่อนี้มีผู้ใช้แล้ว กรุณาเลือกชื่อใหม่' : 'สร้างลิงก์ไม่ได้ กรุณาตรวจสอบ URL และการเข้าสู่ระบบ';
+        } finally { submit.disabled = false; }
+    };
     el('dynamic-new').onclick = () => edit();
-    el('dynamic-refresh').onclick = load;
+    el('dynamic-refresh').onclick = () => load();
     return {reset,load};
 })();
