@@ -107,6 +107,25 @@ const DynamicQR = (() => {
         if (!saved) throw Error();
         return saved;
     }
+    async function removeShort(row) {
+        const user = account;
+        if (!user?.token) return;
+        const answer = await Swal.fire({
+            titleText:'ลบลิงก์สั้นนี้ถาวรหรือไม่?',
+            text:middle(row) + ' และ QR ที่ใช้ลิงก์นี้จะเปิดไม่ได้ สถิติและประวัติจะถูกลบ และจะใช้ชื่อย่อนี้ซ้ำไม่ได้',
+            icon:'warning', showCancelButton:true, focusCancel:true,
+            confirmButtonText:'ลบถาวร', cancelButtonText:'ยกเลิก', confirmButtonColor:'#b42335'
+        });
+        if (!answer.isConfirmed || user !== account) return;
+        const deleted = await LogoLibrary.request('/rest/v1/rpc/qr_delete_short',{
+            token:user.token,method:'POST',body:{link:row.id}
+        });
+        if (user !== account) return;
+        if (deleted !== true) throw Error();
+        if (feedback.textContent.endsWith(middle(row))) feedback.textContent = '';
+        await load(true);
+        if (user === account) Toast.fire({icon:'success',title:'ลบลิงก์สั้นแล้ว'});
+    }
     function shortRow(row, owner, state, info) {
         const tr = shortList.querySelector('tbody').insertRow();
         tr.insertCell().append(info);
@@ -200,6 +219,7 @@ const DynamicQR = (() => {
             if (!controls) box.append(b);
             else if (primary) controls.actions.insertBefore(b,controls.more);
             else controls.more.append(b);
+            return b;
         }
         async function copy(value) {
             try { await navigator.clipboard.writeText(value); Toast.fire({title:'คัดลอกแล้ว',icon:'success'}); }
@@ -208,6 +228,11 @@ const DynamicQR = (() => {
         if (!controls) button('สร้างภาพ',()=>show(row));
         button(controls ? 'คัดลอก' : 'คัดลอกลิงก์กลาง',()=>copy(middle(row)),true);
         if (controls) button('สร้าง QR',()=>show(row),true);
+        if (controls) {
+            const remove = button('ลบ',()=>removeShort(row),true);
+            remove.classList.add('short-delete');
+            remove.setAttribute('aria-label','ลบลิงก์ ' + row.slug);
+        }
         button('คัดลอกปลายทาง',()=>copy(row.target));
         button('แก้ไข',()=>edit(row));
         button(row.active ? 'พัก' : 'เปิดใช้',async () => {
@@ -278,7 +303,7 @@ const DynamicQR = (() => {
             feedback.textContent = 'สร้างลิงก์แล้ว • ' + middle(saved);
             await load(true);
         } catch (err) {
-            if (owner === account) feedback.textContent = err.status === 409 ? 'ชื่อย่อนี้มีผู้ใช้แล้ว กรุณาเลือกชื่อใหม่' : 'สร้างลิงก์ไม่ได้ กรุณาตรวจสอบ URL และการเข้าสู่ระบบ';
+            if (owner === account) feedback.textContent = err.status === 409 ? 'ชื่อย่อนี้เคยใช้แล้ว กรุณาเลือกชื่อใหม่' : 'สร้างลิงก์ไม่ได้ กรุณาตรวจสอบ URL และการเข้าสู่ระบบ';
         } finally { submit.disabled = false; }
     };
     el('dynamic-new').onclick = () => edit();
