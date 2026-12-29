@@ -8,7 +8,7 @@
     <link rel="manifest" href="app.webmanifest">
     <link rel="apple-touch-icon" href="icon-192.png">
     <meta name="theme-color" content="#047857">
-    <link rel="stylesheet" href="workspace.css?v=1">
+    <link rel="stylesheet" href="workspace.css?v=2">
     <!-- [ข้อ 4] โหลด Tailwind แบบ async ไม่บล็อก render -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,7 +95,7 @@
         .history-table thead { background:#ecf7f2; color:#25644f; line-height:24px }
         .history-table tbody tr { border-top:1px solid #e5edea }
         .history-table tbody tr:hover { background:#f6fbf9 }
-        .history-table th:first-child { width:calc(50% - 247px) }
+        .history-table th:first-child { width:calc(50% - 273px) }
         .history-title { display:flex; align-items:center; gap:4px }
         .history-table button.star-toggle { flex:none; min-width:38px; min-height:38px; font-size:22px; line-height:1; color:#64748b; padding:4px }
         .history-table button.star-toggle[aria-pressed="true"], #star-filter[aria-pressed="true"] { background:#fef3c7; color:#92400e; border-color:#fcd34d }
@@ -104,7 +104,7 @@
         .history-table button.history-name:hover { color:#047857; text-decoration:underline; background:transparent }
         .history-table th:nth-child(3) { width:130px }
         .history-table th:nth-child(4) { width:178px }
-        .history-table th:last-child { width:186px; text-align:center }
+        .history-table th:last-child { width:238px; text-align:center }
         .history-table td:last-child { padding-inline:6px; text-align:center }
         .history-table button { padding:5px 8px; font-weight:600; color:#047857; border-radius:8px }
         .history-table button:hover { background:#e6f6ef }
@@ -585,10 +585,6 @@
             </template>
         </section>
         <section id="section-mine" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
-            <div id="dynamic-panel" hidden class="mb-6 border-b pb-4">
-                <div class="flex items-center justify-between flex-wrap gap-2"><h2 class="font-bold text-xl theme-text">Dynamic QR</h2><div class="qr-tools"><button id="dynamic-export">ส่งออก CSV</button><button id="dynamic-refresh">โหลดใหม่</button></div></div>
-                <div id="dynamic-list" class="text-sm mt-3"></div>
-            </div>
             <div class="flex flex-wrap justify-between gap-3 items-center">
                 <h2 class="text-xl font-bold theme-text">ประวัติการสร้าง QR ของฉัน</h2>
                 <button id="my-refresh" class="rounded-lg bg-white border px-3 py-2 text-sm">โหลดใหม่</button>
@@ -884,7 +880,7 @@
     </script>
     <script src="session.js?v=3"></script>
     <script src="workspace.js?v=1"></script>
-    <script src="dynamic.js?v=8"></script>
-    <script src="history.js?v=14"></script>
+    <script src="dynamic.js?v=9"></script>
+    <script src="history.js?v=15"></script>
 </body>
 </html>

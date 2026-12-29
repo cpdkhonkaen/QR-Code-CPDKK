@@ -13,10 +13,29 @@ const QrHistory = (() => {
     const folder=byId('folder'), foldersPath='/rest/v1/qr_folders';
     let folders=[];
     function folderName(id) { return folders.find(f=>f.id===id)?.title || 'ไม่จัดหมวด'; }
-    function filters() {
-        return (onlyStarred ? '&star_slot=not.is.null':'') +
-            (folder.value ? '&folder_id='+(folder.value==='none'?'is.null':'eq.'+folder.value):'') +
-            (search.value.trim() ? '&title=ilike.*'+encodeURIComponent(search.value.trim())+'*':'');
+    let entries=[];
+    function mergeHistory(images,links) {
+        const groups=new Map(links.map(link=>[DynamicQR.middle(link),{link,files:[]}]));
+        const rows=[...groups.values()];
+        for (const image of images) {
+            const group=groups.get(image.destination_url);
+            if (group) group.files.push(image);
+            else rows.push({files:[image]});
+        }
+        return rows;
+    }
+    function visibleEntries() {
+        const term=search.value.trim().toLowerCase();
+        const matches=value=>value?.toLowerCase().includes(term);
+        const rows=[];
+        for (const {link,files} of entries) {
+            const allNames=!term || matches(link?.title) || matches(link?.target);
+            const selected=files.filter(f=>(allNames || matches(f.title)) && (!onlyStarred || f.star_slot!=null) &&
+                (!folder.value || folder.value===(f.folder_id || 'none')));
+            if (!selected.length && (files.length || !allNames || onlyStarred || (folder.value && folder.value!=='none'))) continue;
+            rows.push({link,files:selected,created:(selected[0] || link).created_at});
+        }
+        return rows.sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
     }
     async function refreshFolders(selected=folder.value) {
         const account=user;
@@ -29,7 +48,7 @@ const QrHistory = (() => {
     }
     folder.onchange=()=>{
         byId('folder-rename').hidden=!folder.value || folder.value==='none';
-        load();
+        draw();
     };
     async function editFolder(rename) {
         const account=user, id=folder.value;
@@ -60,13 +79,18 @@ const QrHistory = (() => {
             load();
         } catch { Swal.fire('ย้ายรายการไม่ได้'); }
     }
-    byId('history-export').onclick=async()=>{
-        try {
-            const rows=await Workspace.all(history+'title,kind,format,created_at,destination_url,star_slot,folder_id&order=created_at.desc,id.desc'+filters(),user);
-            Workspace.csv('QR-history',[['ชื่องาน','ประเภท','ไฟล์','สร้างเมื่อ','ปลายทาง','ติดดาว','โฟลเดอร์'],...rows.map(r=>[r.title,kinds[r.kind],r.format,r.created_at,r.destination_url,!!r.star_slot,folderName(r.folder_id)])]);
-        } catch { Swal.fire('ส่งออกประวัติไม่ได้'); }
+    byId('history-export').onclick=()=>{
+        const data=[['ชื่องาน','ประเภท','ไฟล์','สร้างเมื่อ','ปลายทาง','ติดดาว','โฟลเดอร์','ลิงก์กลาง','สถานะ','ยอดเปิด','ผู้สร้าง','ชื่อไฟล์เดิม']];
+        for (const {link,files} of visibleEntries()) {
+            for (const f of files.length?files:[null]) data.push([
+                link?.title || f.title,link?'Dynamic QR':kinds[f.kind],f?.format,(f || link).created_at,
+                link?.target || f?.destination_url,!!f?.star_slot,f?folderName(f.folder_id):'',
+                link?DynamicQR.middle(link):'',link?DynamicQR.stateOf(link):'',link?.scans,
+                link?.owner?.display_name || user.display_name,f?.title
+            ]);
+        }
+        Workspace.csv('QR-history',data);
     };
-
     function api(account, path, method = 'GET', body) {
         return LogoLibrary.request(path, {
             method, body, token:account.token, headers:{Prefer:'return=representation'}
@@ -75,6 +99,7 @@ const QrHistory = (() => {
 
     function setUser(account) {
         user = account;
+        entries=[];
         folders=[];
         folder.replaceChildren(new Option('ทุกโฟลเดอร์',''));
         byId('folder-rename').hidden=true;
@@ -270,91 +295,128 @@ const QrHistory = (() => {
         }
     }
 
-    function render(row) {
-        const block = document.createElement('tr');
-        const name = document.createElement('button');
-        name.className = 'history-name';
-        name.textContent = row.title;
-        name.title = row.title + ' • แตะเพื่อขยายหรือย่อชื่อ';
-        name.setAttribute('aria-expanded', 'false');
-        name.onclick = () => name.setAttribute('aria-expanded', String(name.getAttribute('aria-expanded') !== 'true'));
-        const title = document.createElement('div'), star = document.createElement('button');
-        title.className = 'history-title';
-        star.className = 'star-toggle';
-        title.append(star,name);
-        const tag=document.createElement('button');
-        tag.className='folder-tag';
-        tag.textContent='📁 '+folderName(row.folder_id)+' · ย้าย';
-        tag.onclick=()=>move(row);
-        block.insertCell().append(title,tag);
-        const destination = block.insertCell();
-        destination.textContent = '—';
-        block.insertCell().textContent = kinds[row.kind] + ' · ' + row.format.toUpperCase();
-        block.insertCell().textContent = new Date(row.created_at).toLocaleString('th-TH');
-        const actions = block.insertCell();
-        actions.innerHTML = '<button class="border">ดู / ดาวน์โหลด</button><button class="history-delete">ลบ</button>';
-        actions.firstChild.onclick = () => action(row, false);
-        actions.lastChild.onclick = () => action(row, true);
-        paintStar(row,star,actions.lastChild);
-        star.onclick = () => toggleStar(row,star,actions.lastChild);
-        list.append(block);
-        if (row.kind === 'url') {
-            const box = document.createElement('div');
-            box.className = 'history-url';
-            destination.replaceChildren(box);
-            if (row.destination_url) return showUrl(box, row.destination_url);
-            box.textContent = 'กำลังอ่าน URL จากภาพ…';
-            const account = user;
-            box.readUrl = () => { queue = queue.then(() => readOldUrl(box, row, account)); };
+    function render({files,link}) {
+        const block=list.insertRow();
+        const first=block.insertCell(),dest=block.insertCell(),kind=block.insertCell(),date=block.insertCell(),actions=block.insertCell();
+        const title=document.createElement('div'),name=document.createElement('button');
+        title.className='history-title';
+        name.className='history-name';
+        name.textContent=link?.title || files[0].title;
+        name.title=name.textContent+' • แตะเพื่อขยายหรือย่อชื่อ';
+        name.setAttribute('aria-expanded','false');
+        name.onclick=()=>name.setAttribute('aria-expanded',String(name.getAttribute('aria-expanded')!=='true'));
+        title.append(name);first.append(title);
+        const star=document.createElement('button'),tag=document.createElement('button'),remove=document.createElement('button');
+        if (files.length) {
+            star.className='star-toggle';
+            title.prepend(star);
+            tag.className='folder-tag';
+            first.append(tag);
+            const preview=document.createElement('button');
+            preview.className='border';
+            preview.textContent='ดู / ดาวน์โหลด';
+            actions.append(preview);
+            remove.textContent='ลบ';
+            remove.className='history-delete';
+            remove.title=link?'ย้ายภาพไปถังขยะ โดยลิงก์ยังทำงานอยู่':'ย้ายไปถังขยะ';
+            actions.append(remove);
+            function selectFile(file) {
+                date.textContent=new Date(file.created_at).toLocaleString('th-TH');
+                tag.textContent='📁 '+folderName(file.folder_id)+' · ย้าย';
+                tag.onclick=()=>move(file);
+                preview.onclick=()=>action(file,false);
+                remove.onclick=()=>action(file,true);
+                paintStar(file,star,remove);
+                star.onclick=()=>toggleStar(file,star,remove);
+            }
+            if (files.length>1) {
+                const picker=document.createElement('select');
+                picker.setAttribute('aria-label','เลือกภาพที่บันทึกไว้');
+                picker.className='max-w-full text-xs border rounded';
+                files.forEach((f,i)=>picker.add(new Option((i+1)+'/'+files.length+' · '+f.title+' · '+f.format.toUpperCase()+' · '+new Date(f.created_at).toLocaleString('th-TH'),i)));
+                picker.onchange=()=>selectFile(files[picker.selectedIndex]);
+                first.append(picker);
+            }
+            selectFile(files[0]);
+        } else date.textContent=new Date(link.created_at).toLocaleString('th-TH');
+        if (link) {
+            const badge=document.createElement('span'),edit=document.createElement('button');
+            badge.className='dynamic-badge';
+            badge.textContent='Dynamic QR';
+            badge.title=DynamicQR.stateOf(link)+' · เปิด '+link.scans+' ครั้ง';
+            kind.append(badge);
+            edit.className='dynamic-edit';
+            edit.textContent='แก้ไข';
+            edit.onclick=()=>DynamicQR.edit(link);
+            actions.insertBefore(edit,files.length?remove:null);
+            if (link.member_id!==user.id && link.owner) {
+                const author=document.createElement('small');
+                author.textContent='ผู้สร้าง · '+link.owner.display_name;first.append(author);
+            }
+        } else kind.textContent=kinds[files[0].kind]+' · '+files[0].format.toUpperCase();
+        const row=files[0];
+        if (link || row.kind==='url') {
+            const box=document.createElement('div');
+            box.className='history-url';
+            dest.append(box);
+            if (link || row.destination_url) return showUrl(box,link?.target || row.destination_url);
+            box.textContent='กำลังอ่าน URL จากภาพ…';
+            const account=user;
+            box.readUrl=()=>{queue=queue.then(()=>readOldUrl(box,row,account));};
             if (observer) observer.observe(box);
             else box.readUrl();
-        }
+        } else dest.textContent='—';
     }
 
-    async function load(append = false) {
+    function draw(append=false) {
         if (!user) return;
-        const id = ++sequence;
         if (!append) {
             if (observer) observer.disconnect();
             list.replaceChildren();
         }
-        more.hidden = true;
-        status.textContent = 'กำลังโหลด…';
-        const query = search.value.trim();
+        const rows=visibleEntries(),offset=list.childElementCount;
+        rows.slice(offset,offset+20).forEach(render);
+        more.hidden=rows.length<=offset+20;
+        status.textContent=rows.length?rows.length+' รายการ • เรียงจากล่าสุด'+(user.admin?' • รวม Dynamic QR ของทุกบัญชี':''):
+            search.value.trim() || folder.value || onlyStarred?'ไม่พบรายการตามตัวกรอง':'ยังไม่มีประวัติการสร้าง QR';
+    }
+    async function load() {
+        if (!user) return;
+        const id=++sequence, account=user;
+        if (observer) observer.disconnect();
+        list.replaceChildren();
+        more.hidden=true;
+        status.textContent='กำลังโหลด…';
         try {
-            if (!append) await refreshFolders();
+            const [self]=await api(account,members+'&active=is.true&id=eq.'+account.id);
             if (id!==sequence) return;
-            const [self] = await api(user, members + "&active=is.true&id=eq." + user.id);
-            if (id !== sequence) return;
             if (!self) {
                 QrSession.start(null);
                 return Swal.fire('รหัสใช้ไม่ได้แล้ว กรุณาติดต่อผู้ดูแล');
             }
-            const [slots,rows] = await Promise.all([starSlots(user),api(user, history +
-                'id,title,kind,format,created_at,destination_url,star_slot,folder_id' + filters() +
-                '&order=created_at.desc,id.desc&limit=21&offset=' +
-                list.childElementCount)]);
-            if (id !== sequence) return;
-            starCount.textContent = 'ติดดาว ' + slots.length + '/20';
-            rows.slice(0,20).forEach(render);
-            more.hidden = rows.length <= 20;
-            status.textContent = list.childElementCount ? 'เรียงจากล่าสุด • ดาวน์โหลดซ้ำได้เป็น PNG' :
-                query ? 'ไม่พบชื่อที่ค้นหา' : onlyStarred ? 'ยังไม่มีรายการติดดาว กด ☆ ที่หน้าชื่อ QR เพื่อติดดาว' : 'ยังไม่มีประวัติ เมื่อดาวน์โหลด QR พร้อมเลือกเก็บภาพ รายการจะแสดงที่นี่';
+            const [images,links]=await Promise.all([
+                Workspace.all(history+'id,title,kind,format,created_at,destination_url,star_slot,folder_id&order=created_at.desc,id.desc',account),
+                DynamicQR.records(),refreshFolders()
+            ]);
+            if (id!==sequence) return;
+            entries=mergeHistory(images,links);
+            starCount.textContent='ติดดาว '+images.filter(f=>f.star_slot!=null).length+'/20';
+            draw();
         } catch {
-            if (id === sequence) status.textContent = 'โหลดประวัติไม่ได้ กรุณาลองใหม่';
+            if (id===sequence) status.textContent='โหลดประวัติไม่ได้ กรุณาลองใหม่';
         }
     }
-    starFilter.onclick = () => {
-        onlyStarred = !onlyStarred;
+    starFilter.onclick=()=>{
+        onlyStarred=!onlyStarred;
         starFilter.setAttribute('aria-pressed',String(onlyStarred));
-        load();
+        draw();
     };
-    byId('nav-mine').onclick = () => { switchTab('mine'); load(); DynamicQR.load(); };
-    byId('my-refresh').onclick = () => load();
-    more.onclick = () => load(true);
-    search.oninput = () => {
+    byId('nav-mine').onclick=()=>{switchTab('mine');load();};
+    byId('my-refresh').onclick=()=>load();
+    more.onclick=()=>draw(true);
+    search.oninput=()=>{
         clearTimeout(timer);
-        timer = setTimeout(() => load(), 350);
+        timer=setTimeout(()=>draw(),200);
     };
-    return {snapshot, save, setUser};
+    return {snapshot, save, setUser, load};
 })();

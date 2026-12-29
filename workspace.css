@@ -11,6 +11,10 @@
 #link-pager { justify-content:center }
 #folder,#link-owner { max-width:min(240px,100%) }
 .member-form { text-align:left; font-size:15px }
+.dynamic-badge { display:inline-block; padding:3px 8px; color:#1e40af; font-weight:700; background:#e6efff; border-radius:8px; font-size:13px }
+.dynamic-summary { overflow-wrap:anywhere; color:#047857; margin-bottom:12px }
+.dynamic-log { white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; font-size:14px; margin-top:10px }
+.history-table .dynamic-edit { background:#ecfdf5; border:1px solid #b7e8d9; margin-left:5px }
 .member-form input { display:block; margin:5px 0 12px; width:100% }
 .trash-row { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #d5e7df; padding:12px 0; text-align:left; overflow-wrap:anywhere; font-size:15px }
 .trash-row button { flex:none }

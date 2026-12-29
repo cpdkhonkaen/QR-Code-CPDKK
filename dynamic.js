@@ -1,7 +1,7 @@
 'use strict';
 const DynamicQR = (() => {
     const el = id => document.getElementById(id);
-    const list = el('dynamic-list'), input = el('data-url'), note = el('dynamic-note');
+    const input = el('data-url'), note = el('dynamic-note');
     const base = '/rest/v1/qr_dynamic';
     const endpoint = new URL('go.html', location.href);
     const shortBase = new URL('https://cpdkk.pages.dev/');
@@ -21,7 +21,7 @@ const DynamicQR = (() => {
         return url.href;
     }
     const date = v => new Date(v).toLocaleString('th-TH');
-    let account, sequence = 0, linkSequence=0, links=[], page=0;
+    let account, linkSequence=0, links=[], page=0;
     const query=el('link-search'), creator=el('link-owner'), statusFilter=el('link-state');
     const stateOf=row=>!row.active?'พัก':Date.parse(row.starts_at)>Date.now()?'รอเริ่ม':
         Date.parse(row.ends_at)<=Date.now()?'หมดอายุ':'เปิด';
@@ -51,15 +51,6 @@ const DynamicQR = (() => {
     el('link-next').onclick=()=>{page++;drawLinks();};
     el('link-export').onclick=()=>Workspace.csv('Smart-Short-Link',[['ชื่อ','ลิงก์สั้น','ปลายทาง','ผู้สร้าง','สถานะ','ยอดเปิด','สร้างเมื่อ'],
         ...filtered().map(r=>[r.title,middle(r),r.target,r.owner?.display_name || account.display_name,stateOf(r),r.scans,r.created_at])]);
-    el('dynamic-export').onclick=async()=>{
-        const user=account;
-        if (!user) return;
-        try {
-            const rows=await Workspace.all(base+'?select=id,title,target,active,starts_at,ends_at,scans,created_at&slug=is.null&order=created_at.desc,id.desc',user);
-            Workspace.csv('Dynamic-QR',[['ชื่อ','ลิงก์กลาง','ปลายทาง','สถานะ','ยอดเปิด','สร้างเมื่อ'],
-                ...rows.map(r=>[r.title,middle(r),r.target,stateOf(r),r.scans,r.created_at])]);
-        } catch { Swal.fire('ส่งออกข้อมูลไม่ได้'); }
-    };
     function reset(user) {
         account = user;
         links=[];page=0;linkSequence++;
@@ -67,13 +58,11 @@ const DynamicQR = (() => {
         creator.replaceChildren(new Option('ทุกผู้สร้าง',''));
         creator.hidden=!user?.admin;
         el('link-pager').hidden=true;
-        sequence++;
-        list.replaceChildren();
         shortList.replaceChildren();
         formShort.reset();
         feedback.textContent = '';
         el('manage-account').hidden = !user?.admin;
-        el('dynamic-new').hidden = el('dynamic-panel').hidden = !user?.token;
+        el('dynamic-new').hidden = !user?.token;
         if (!user) {
             applyGuestMode();
             note.textContent = '';
@@ -98,6 +87,56 @@ const DynamicQR = (() => {
         const d = new Date(v);
         return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
     }
+    async function copy(value) {
+        try { await navigator.clipboard.writeText(value); Toast.fire({title:'คัดลอกแล้ว',icon:'success'}); }
+        catch { prompt('คัดลอก URL',value); }
+    }
+    async function statistics(row,log) {
+        const [detail]=await LogoLibrary.request(base+'?select=daily,edits&id=eq.'+row.id,{token:account.token});
+        log.textContent = 'จำนวนเปิดลิงก์รายวัน (เวลาไทย)\n' +
+            (Object.keys(detail.daily).sort().reverse().map(day=>day+' · '+detail.daily[day]+' ครั้ง').join('\n') || 'ยังไม่มี') +
+            '\n\nประวัติการเปลี่ยนปลายทาง\n' + (detail.edits.map(e=>date(e.at)+'\n'+e.from+' → '+e.to).join('\n\n') || 'ยังไม่มี');
+    }
+    function editControls(form,row,url) {
+        const info=document.createElement('p'), active=document.createElement('input'), label=document.createElement('label');
+        active.type='checkbox';
+        active.checked=row.active;
+        label.append(active,' เปิดใช้งานลิงก์');
+        info.className='dynamic-summary';
+        info.textContent=stateOf(row)+' · เปิด '+row.scans+' ครั้ง'+(row.owner?' · '+[row.owner.display_name,row.owner.job_title,row.owner.work_group].filter(Boolean).join(' · '):'');
+        form.prepend(info);
+        const tools=document.createElement('div');
+        tools.className='qr-tools mt-3';
+        for (const [text,value] of [
+            ['คัดลอกลิงก์กลาง',()=>middle(row)],
+            ['คัดลอกปลายทาง',()=>url.value],
+            ['สร้างภาพ',null]
+        ]) {
+            const b=document.createElement('button');
+            b.type='button'; b.textContent=text;
+            b.onclick=async()=>{
+                if (!value) { Swal.close(); show(row); return; }
+                try {
+                    await navigator.clipboard.writeText(value());
+                    b.textContent='คัดลอกแล้ว ✓';
+                    setTimeout(()=>b.textContent=text,1500);
+                } catch { prompt('คัดลอก URL',value()); }
+            };
+            tools.append(b);
+        }
+        const details=document.createElement('details'),heading=document.createElement('summary'),log=document.createElement('div');
+        heading.textContent='สถิติ / ประวัติการแก้ไข';
+        heading.className='cursor-pointer text-emerald-800 font-bold';
+        log.className='dynamic-log';
+        details.append(heading,log);
+        details.ontoggle=async()=>{
+            if (!details.open || log.textContent) return;
+            log.textContent='กำลังโหลด…';
+            try { await statistics(row,log); } catch { log.textContent='โหลดสถิติไม่ได้'; }
+        };
+        form.append(label,tools,details);
+        return active;
+    }
     async function edit(row) {
         const owner = account;
         if (!owner?.token) return;
@@ -118,6 +157,7 @@ const DynamicQR = (() => {
         const url = field('URL ปลายทาง','url',row?.target || input.value.trim(),8192);
         const start = field('เริ่มใช้งาน (เว้นว่างเพื่อเริ่มทันที)','datetime-local',localTime(row?.starts_at));
         const end = field('สิ้นสุด (เว้นว่างหากไม่หมดอายุ)','datetime-local',localTime(row?.ends_at));
+        const active = row && !row.slug ? editControls(form,row,url) : null;
         form.onsubmit = e => e.preventDefault();
         const result = await Swal.fire({
             title:row?.slug ? 'แก้ไขลิงก์สั้น' : row ? 'แก้ไข Dynamic QR' : 'สร้าง Dynamic QR', html:form,
@@ -135,6 +175,7 @@ const DynamicQR = (() => {
                     starts_at:start.value ? new Date(start.value).toISOString() : null,
                     ends_at:end.value ? new Date(end.value).toISOString() : null};
                 if (!row) body.member_id = owner.id;
+                if (active) body.active=active.checked;
                 try { return await write(row,body); }
                 catch { return invalid('บันทึกไม่ได้ กรุณาตรวจ URL หรือเข้าสู่ระบบใหม่'); }
             }
@@ -225,28 +266,9 @@ const DynamicQR = (() => {
         return {actions,more};
     }
     function render(row, owner) {
-        const box = document.createElement('article');
-        box.className = 'border-t py-3 flex flex-wrap gap-2 items-center';
         const info = document.createElement('div');
         info.className = 'flex-1 min-w-0';
-        const state = stateOf(row);
-        const controls = row.slug ? shortRow(row,owner,state,info) : null;
-        if (!controls) {
-            info.style.flexBasis = '285px';
-            const heading = document.createElement('strong');
-            heading.textContent = row.title + ' · ' + state + ' · เปิดลิงก์ ' + row.scans + ' ครั้ง';
-            const url = document.createElement('p');
-            url.className = 'truncate text-slate-600';
-            url.title = url.textContent = row.target;
-            info.append(heading,url);
-            if (owner) {
-                const line = document.createElement('p');
-                line.className = 'text-xs text-emerald-800 break-words';
-                line.textContent = 'ผู้สร้าง • ' + [owner.display_name,owner.job_title,owner.work_group].filter(Boolean).join(' · ');
-                info.append(line);
-            }
-            box.append(info);
-        }
+        const controls = shortRow(row,owner,stateOf(row),info);
         if (row.starts_at || row.ends_at) {
             info.append((row.starts_at ? date(row.starts_at) : 'ทันที') + ' – ' + (row.ends_at ? date(row.ends_at) : 'ไม่หมดอายุ'));
         }
@@ -260,23 +282,15 @@ const DynamicQR = (() => {
                 catch { Swal.fire('ทำรายการไม่ได้ กรุณาโหลดใหม่'); }
                 finally { b.disabled = false; }
             };
-            if (!controls) box.append(b);
-            else if (primary) controls.actions.insertBefore(b,controls.more);
+            if (primary) controls.actions.insertBefore(b,controls.more);
             else controls.more.append(b);
             return b;
         }
-        async function copy(value) {
-            try { await navigator.clipboard.writeText(value); Toast.fire({title:'คัดลอกแล้ว',icon:'success'}); }
-            catch { prompt('คัดลอก URL',value); }
-        }
-        if (!controls) button('สร้างภาพ',()=>show(row));
-        button(controls ? 'คัดลอก' : 'คัดลอกลิงก์กลาง',()=>copy(middle(row)),true);
-        if (controls) button('สร้าง QR',()=>show(row),true);
-        if (controls) {
-            const remove = button('ลบ',()=>removeShort(row),true);
-            remove.classList.add('short-delete');
-            remove.setAttribute('aria-label','ลบลิงก์ ' + row.slug);
-        }
+        button('คัดลอก',()=>copy(middle(row)),true);
+        button('สร้าง QR',()=>show(row),true);
+        const remove = button('ลบ',()=>removeShort(row),true);
+        remove.classList.add('short-delete');
+        remove.setAttribute('aria-label','ลบลิงก์ ' + row.slug);
         button('คัดลอกปลายทาง',()=>copy(row.target));
         button('แก้ไข',()=>edit(row));
         button(row.active ? 'พัก' : 'เปิดใช้',async () => {
@@ -286,37 +300,31 @@ const DynamicQR = (() => {
         });
         button('สถิติ / ประวัติ',async () => {
             const user=account;
-            const [detail]=await LogoLibrary.request(base+'?select=daily,edits&id=eq.'+row.id,{token:user.token});
-            if (user!==account) return;
-            Object.assign(row,detail);
             const log = document.createElement('div');
-            log.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:14px';
-            log.textContent = 'จำนวนเปิดลิงก์รายวัน (เวลาไทย)\n' +
-                (Object.keys(row.daily).sort().reverse().map(day=>day+' · '+row.daily[day]+' ครั้ง').join('\n') || 'ยังไม่มี') +
-                '\n\nประวัติการเปลี่ยนปลายทาง\n' + (row.edits.map(e=>date(e.at)+'\n'+e.from+' → '+e.to).join('\n\n') || 'ยังไม่มี');
+            log.className='dynamic-log';
+            await statistics(row,log);
+            if (user!==account) return;
             return Swal.fire({titleText:row.title,html:log,confirmButtonText:'ปิด'});
         });
-        if (!controls) list.append(box);
     }
-    async function load(short = false) {
+    function records(short=false) {
+        return Workspace.all(base+'?select=id,member_id,title,slug,target,active,starts_at,ends_at,scans,created_at'+(account.admin ? ',owner:qr_members(display_name,job_title,work_group)' : '')+'&slug='+(short?'not.is.null':'is.null')+'&order=created_at.desc,id.desc',account);
+    }
+    async function load(short=true) {
         if (!account?.token) return;
-        const panel = short ? shortList : list;
-        const version = short ? ++linkSequence : ++sequence;
-        panel.textContent = 'กำลังโหลด…';
+        if (!short) return QrHistory.load();
+        const version=++linkSequence;
+        shortList.textContent='กำลังโหลด…';
         try {
-            const rows = await Workspace.all(base+'?select=id,member_id,title,slug,target,active,starts_at,ends_at,scans,created_at'+(account.admin ? ',owner:qr_members(display_name,job_title,work_group)' : '')+'&slug='+(short?'not.is.null':'is.null')+'&order=created_at.desc,id.desc',account);
-            if (version !== (short?linkSequence:sequence)) return;
-            if (short) {
-                links=rows;
-                const selected=creator.value;
-                const people=new Map(rows.map(r=>[r.member_id,r.owner?.display_name || 'ไม่ระบุ']));
-                creator.replaceChildren(new Option('ทุกผู้สร้าง',''),...[...people].map(([id,name])=>new Option(name,id)));
-                if (people.has(selected)) creator.value=selected;
-                return drawLinks();
-            }
-            panel.textContent=rows.length?(account.admin?'ผู้ดูแลเห็นรายการของทุกบัญชี':''):'ยังไม่มี Dynamic QR';
-            rows.forEach(row => render(row,row.owner));
-        } catch { if (version === (short?linkSequence:sequence)) panel.textContent = 'โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
+            const rows=await records(true);
+            if (version!==linkSequence) return;
+            links=rows;
+            const selected=creator.value;
+            const people=new Map(rows.map(r=>[r.member_id,r.owner?.display_name || 'ไม่ระบุ']));
+            creator.replaceChildren(new Option('ทุกผู้สร้าง',''),...[...people].map(([id,name])=>new Option(name,id)));
+            if (people.has(selected)) creator.value=selected;
+            drawLinks();
+        } catch { if (version===linkSequence) shortList.textContent='โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
     }
     el('nav-short').onclick = () => { if (account?.token) { switchTab('short'); load(true); } };
     el('short-refresh').onclick = () => load(true);
@@ -358,6 +366,5 @@ const DynamicQR = (() => {
         } finally { submit.disabled = false; }
     };
     el('dynamic-new').onclick = () => edit();
-    el('dynamic-refresh').onclick = () => load();
-    return {reset,load};
+    return {reset,load,records,middle,stateOf,edit,show};
 })();
