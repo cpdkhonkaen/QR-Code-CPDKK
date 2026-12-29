@@ -1,0 +1,20 @@
+.qr-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; font-size:14px }
+.qr-tools[hidden],.qr-tools [hidden] { display:none!important }
+.qr-tools input,.qr-tools select,.qr-tools button,.member-form input,.trash-row button {
+  border:1px solid #c9ded8; background:white; padding:9px 12px; border-radius:10px; min-height:42px; min-width:0; max-width:100%;
+}
+.qr-tools input { flex:1 1 210px }
+.qr-tools button,.trash-row button { color:#04634e; font-weight:600 }
+.qr-tools button:hover,.trash-row button:hover { background:#edfff8 }
+.qr-tools button:disabled { opacity:.45 }
+#my-display:not(:empty) { text-decoration:underline; text-underline-offset:4px }
+#link-pager { justify-content:center }
+#folder,#link-owner { max-width:min(240px,100%) }
+.member-form { text-align:left; font-size:15px }
+.member-form input { display:block; margin:5px 0 12px; width:100% }
+.trash-row { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid #d5e7df; padding:12px 0; text-align:left; overflow-wrap:anywhere; font-size:15px }
+.trash-row button { flex:none }
+.trash-row small { display:block; color:#52647a }
+#my-list .folder-tag { display:block; padding:2px 6px; max-width:100%; overflow:hidden; text-overflow:ellipsis; color:#52647a; font-size:12px }
+@media (display-mode:standalone) { #install-app { display:none } }
+@media (max-width:600px) { .qr-tools input { flex-basis:100% } .qr-tools button { flex:auto } }

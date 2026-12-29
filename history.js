@@ -10,6 +10,62 @@ const QrHistory = (() => {
     const starFilter = byId('star-filter'), starCount = byId('star-count');
     let onlyStarred = false, savingStar = false;
     let user, sequence = 0, timer;
+    const folder=byId('folder'), foldersPath='/rest/v1/qr_folders';
+    let folders=[];
+    function folderName(id) { return folders.find(f=>f.id===id)?.title || 'ไม่จัดหมวด'; }
+    function filters() {
+        return (onlyStarred ? '&star_slot=not.is.null':'') +
+            (folder.value ? '&folder_id='+(folder.value==='none'?'is.null':'eq.'+folder.value):'') +
+            (search.value.trim() ? '&title=ilike.*'+encodeURIComponent(search.value.trim())+'*':'');
+    }
+    async function refreshFolders(selected=folder.value) {
+        const account=user;
+        const rows=await Workspace.all(foldersPath+'?select=id,title&order=title,id',account);
+        if (account!==user) return;
+        folders=rows;
+        folder.replaceChildren(new Option('ทุกโฟลเดอร์',''),new Option('ไม่จัดหมวด','none'),...rows.map(r=>new Option(r.title,r.id)));
+        folder.value=selected;
+        byId('folder-rename').hidden=!folder.value || folder.value==='none';
+    }
+    folder.onchange=()=>{
+        byId('folder-rename').hidden=!folder.value || folder.value==='none';
+        load();
+    };
+    async function editFolder(rename) {
+        const account=user, id=folder.value;
+        if (!account) return;
+        const a=await Swal.fire({title:rename?'เปลี่ยนชื่อโฟลเดอร์':'สร้างโฟลเดอร์',input:'text',inputValue:rename?folderName(id):'',
+            inputAttributes:{maxlength:60},showCancelButton:true,cancelButtonText:'ยกเลิก',confirmButtonText:'บันทึก',
+            inputValidator:v=>v.trim()?undefined:'กรุณาระบุชื่อ'});
+        if (!a.isConfirmed || user!==account) return;
+        try {
+            const body={title:a.value.trim()};
+            if (!rename) body.member_id=account.id;
+            const [saved]=await api(account,foldersPath+(rename?'?id=eq.'+id:''),rename?'PATCH':'POST',body);
+            if (account!==user) return;
+            await refreshFolders(rename?saved.id:folder.value); load();
+            Toast.fire({icon:'success',title:rename?'เปลี่ยนชื่อแล้ว':'สร้างแล้ว • กดชื่อโฟลเดอร์ใต้ QR เพื่อย้าย'});
+        } catch { Swal.fire('บันทึกไม่ได้ กรุณาตรวจสอบชื่อซ้ำ'); }
+    }
+    byId('folder-new').onclick=()=>editFolder(false);
+    byId('folder-rename').onclick=()=>editFolder(true);
+    async function move(row) {
+        const account=user;
+        if (!folders.length) return editFolder(false);
+        const a=await Swal.fire({titleText:'ย้าย '+row.title,input:'select',inputOptions:Object.fromEntries([['none','ไม่จัดหมวด'],...folders.map(f=>[f.id,f.title])]),
+            inputValue:row.folder_id || 'none',showCancelButton:true,cancelButtonText:'ยกเลิก',confirmButtonText:'ย้าย'});
+        if (!a.isConfirmed || user!==account) return;
+        try {
+            await api(account,history+'id&id=eq.'+row.id,'PATCH',{folder_id:a.value==='none'?null:a.value});
+            load();
+        } catch { Swal.fire('ย้ายรายการไม่ได้'); }
+    }
+    byId('history-export').onclick=async()=>{
+        try {
+            const rows=await Workspace.all(history+'title,kind,format,created_at,destination_url,star_slot,folder_id&order=created_at.desc,id.desc'+filters(),user);
+            Workspace.csv('QR-history',[['ชื่องาน','ประเภท','ไฟล์','สร้างเมื่อ','ปลายทาง','ติดดาว','โฟลเดอร์'],...rows.map(r=>[r.title,kinds[r.kind],r.format,r.created_at,r.destination_url,!!r.star_slot,folderName(r.folder_id)])]);
+        } catch { Swal.fire('ส่งออกประวัติไม่ได้'); }
+    };
 
     function api(account, path, method = 'GET', body) {
         return LogoLibrary.request(path, {
@@ -19,6 +75,10 @@ const QrHistory = (() => {
 
     function setUser(account) {
         user = account;
+        folders=[];
+        folder.replaceChildren(new Option('ทุกโฟลเดอร์',''));
+        byId('folder-rename').hidden=true;
+        if (account) Workspace.maintain(account).catch(()=>console.warn('รอล้างถังขยะครั้งถัดไป'));
         onlyStarred = false;
         starFilter.setAttribute('aria-pressed','false');
         starCount.textContent = 'ติดดาว 0/20';
@@ -66,12 +126,11 @@ const QrHistory = (() => {
         if (account !== user) return;
         result.textContent = 'กำลังบันทึกประวัติ…';
         try {
-            const image_data = await image;
+            if (image.type!=='image/png' || image.size>4194304) throw new RangeError();
+            const image_key=crypto.randomUUID();
+            await LogoLibrary.request(Workspace.bucket+'/'+account.id+'/'+image_key+'.png',{method:'POST',token:account.token,body:image});
             if (account !== user) return;
-            if (!image_data.startsWith('data:image/png;base64,') || image_data.length > 4194304) {
-                throw new RangeError();
-            }
-            const [saved] = await api(account, history + 'id', 'POST', {...data, image_data});
+            const [saved] = await api(account, history + 'id', 'POST', {...data, image_key});
             if (!saved) throw new Error();
             if (account !== user) return;
             result.textContent = 'บันทึกในประวัติของฉันแล้ว';
@@ -87,13 +146,14 @@ const QrHistory = (() => {
 
     async function action(row, remove) {
         const account = user;
-        if (!account || (remove && !confirm('ลบ “' + row.title + '” ออกจากประวัติถาวรหรือไม่?'))) return;
+        if (!account || (remove && !confirm('ย้าย “' + row.title + '” ไปถังขยะหรือไม่? กู้คืนได้ภายใน 30 วัน'))) return;
         try {
-            const [item] = await api(account, history + (remove ? 'id' : 'image_data') + '&id=eq.' + row.id,
-                remove ? 'DELETE' : 'GET');
+            if (remove) {
+                if (!await Workspace.rpc('trash',{id:row.id},account)) throw Error();
+                return load();
+            }
+            const item={image_data:await Workspace.image(account,row.id)};
             if (user !== account) return;
-            if (!item) throw new Error();
-            if (remove) return load();
             if (!/^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(item.image_data)) throw new Error();
             const answer = await Swal.fire({
                 titleText:row.title, imageUrl:item.image_data, imageWidth:320, imageAlt:'QR Code',
@@ -136,7 +196,7 @@ const QrHistory = (() => {
     async function readOldUrl(container, row, account) {
         if (!container.isConnected || account !== user) return;
         try {
-            const [item] = await api(account, history + 'image_data&id=eq.' + row.id);
+            const item={image_data:await Workspace.image(account,row.id)};
             if (!item?.image_data.startsWith('data:image/png;base64,')) throw new Error();
             const img = new Image();
             img.src = item.image_data;
@@ -222,7 +282,11 @@ const QrHistory = (() => {
         title.className = 'history-title';
         star.className = 'star-toggle';
         title.append(star,name);
-        block.insertCell().append(title);
+        const tag=document.createElement('button');
+        tag.className='folder-tag';
+        tag.textContent='📁 '+folderName(row.folder_id)+' · ย้าย';
+        tag.onclick=()=>move(row);
+        block.insertCell().append(title,tag);
         const destination = block.insertCell();
         destination.textContent = '—';
         block.insertCell().textContent = kinds[row.kind] + ' · ' + row.format.toUpperCase();
@@ -258,6 +322,8 @@ const QrHistory = (() => {
         status.textContent = 'กำลังโหลด…';
         const query = search.value.trim();
         try {
+            if (!append) await refreshFolders();
+            if (id!==sequence) return;
             const [self] = await api(user, members + "&active=is.true&id=eq." + user.id);
             if (id !== sequence) return;
             if (!self) {
@@ -265,9 +331,9 @@ const QrHistory = (() => {
                 return Swal.fire('รหัสใช้ไม่ได้แล้ว กรุณาติดต่อผู้ดูแล');
             }
             const [slots,rows] = await Promise.all([starSlots(user),api(user, history +
-                'id,title,kind,format,created_at,destination_url,star_slot' + (onlyStarred ? '&star_slot=not.is.null' : '') +
+                'id,title,kind,format,created_at,destination_url,star_slot,folder_id' + filters() +
                 '&order=created_at.desc,id.desc&limit=21&offset=' +
-                list.childElementCount + (query ? '&title=ilike.*' + encodeURIComponent(query) + '*' : ''))]);
+                list.childElementCount)]);
             if (id !== sequence) return;
             starCount.textContent = 'ติดดาว ' + slots.length + '/20';
             rows.slice(0,20).forEach(render);

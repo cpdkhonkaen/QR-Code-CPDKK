@@ -136,6 +136,72 @@ const Members = (() => {
         }
     };
 
+    let daily={};
+    function chart() {
+        const period=el('dash-period').value;
+        const today=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Bangkok'}));
+        const y=today.getFullYear(), m=today.getMonth(), d=today.getDate();
+        const n=period==='day'?30:period==='month'?12:Math.max(1,y-2026+1);
+        const keys=new Map();
+        for (let i=n-1;i>=0;i--) {
+            const date=new Date(Date.UTC(y,m-(period==='month'?i:0),period==='day'?d-i:1));
+            const key=period==='year'?String(y-i):date.toISOString().slice(0,period==='day'?10:7);
+            keys.set(key,0);
+        }
+        for (const [day,value] of Object.entries(daily)) {
+            const key=day.slice(0,period==='day'?10:period==='month'?7:4);
+            if (keys.has(key)) keys.set(key,keys.get(key)+Number(value));
+        }
+        const root=el('dash-chart'),max=Math.max(1,...keys.values());
+        root.replaceChildren();
+        let total=0;
+        for (const [key,value] of keys) {
+            const [year,month,day]=key.split('-');
+            const col=document.createElement('div'),wrap=document.createElement('span'),bar=document.createElement('progress');
+            const label=day?day+'/'+month:month?month+'/'+String(+year+543).slice(-2):String(+year+543);
+            total+=value;
+            bar.max=max;bar.value=value;bar.setAttribute('aria-label',key+' '+number(value)+' ครั้ง');
+            wrap.append(bar);col.append(number(value),wrap,label);root.append(col);
+        }
+        root.scrollLeft=root.scrollWidth;
+        el('dash-total').textContent='รวมในช่วงนี้ '+number(total)+' ครั้ง';
+    }
+    function dashboard() {
+        tab('dashboard');
+        const message=el('dash-message'),cards=el('dash-cards'),top=el('dash-top');
+        message.textContent='กำลังโหลดภาพรวม…';
+        run(async()=>{
+            const rpc=(name,body={})=>request('/rest/v1/rpc/'+name,{method:'POST',token,body});
+            try {
+                const [usage,stats,report]=await Promise.all([rpc('qr_admin_usage'),rpc('qr_tools',{op:'dashboard'}),rpc('qr_export_report',{yr:0,mo:0,skip_rows:0})]);
+                daily=stats.daily;
+                const scans=Object.values(daily).reduce((n,v)=>n+Number(v),0);
+                cards.replaceChildren();top.replaceChildren();
+                function card(label,value,limit) {
+                    const box=document.createElement('div'),metric=document.createElement('strong');
+                    metric.textContent=limit ? mb(value)+' · '+Math.round(100*value/limit)+'%' : number(value);
+                    if (limit && value>=limit*.8) box.className='warn';
+                    box.append(label,metric);cards.append(box);
+                }
+                card('บัญชีสมาชิก',usage.members);
+                card('ดาวน์โหลด QR สะสม',report.members+report.guests);
+                card('สมาชิกดาวน์โหลด',report.members);card('ผู้เยี่ยมชมดาวน์โหลด',report.guests);
+                card('ลิงก์สั้น',stats.short);card('Dynamic QR',stats.dynamic);
+                card('ยอดเปิดลิงก์สะสม',scans);
+                card('ฐานข้อมูล / 500 MB',usage.database,500e6);card('Storage / 1 GB',usage.storage,1e9);
+                message.textContent=cards.querySelector('.warn')?'พื้นที่ใช้งานถึง 80% แล้ว • ตรวจรายละเอียดในเมนูการใช้งาน Supabase':'อัปเดต '+new Date(usage.as_of).toLocaleString('th-TH');
+                for (const r of stats.top) {
+                    const item=document.createElement('li'),count=document.createElement('b');
+                    count.textContent=number(r.scans)+' ครั้ง';
+                    item.append(count,r.title+(r.slug?' · cpdkk.pages.dev/'+r.slug:' · Dynamic QR'));top.append(item);
+                }
+                if (!stats.top.length) top.textContent='ยังไม่มีลิงก์';
+                chart();notify('');
+            } catch (error) { message.textContent='โหลดภาพรวมไม่ได้ กรุณาลองใหม่';throw error; }
+        });
+    }
+    el('dashboard-tab').onclick=el('dashboard-refresh').onclick=dashboard;
+    el('dash-period').onchange=chart;
     function usage() {
         resetPreview();
         tab('usage');
@@ -298,6 +364,8 @@ const Members = (() => {
     return {
         open() { el('admin-tabs').hidden = false; tab('logos'); },
         clear() {
+            daily={};
+            for (const id of ['dash-cards','dash-chart','dash-total','dash-top','dash-message']) el(id).replaceChildren();
             rows = [];
             exportRows.replaceChildren();
             el('exports-result').hidden = true;

@@ -106,6 +106,7 @@ const QRExport = (() => {
         }
         if (!job.verified && !confirm('ระบบอ่าน QR นี้ไม่สำเร็จ แนะนำให้ลดโลโก้หรือปรับสี ยังต้องการดาวน์โหลดหรือไม่?')) return;
         const kind = currentType;
+        if (kind === 'url' && !Workspace.safe(job.data)) return Swal.fire('ตรวจสอบลิงก์ก่อนสร้าง QR','ใช้ URL เว็บไซต์สาธารณะ http หรือ https โดยไม่มีรหัสผ่านหรือไฟล์ติดตั้ง','warning');
         let entry = typeof QrHistory !== 'undefined' && QrHistory.snapshot(ext,job.data);
         if (entry && kind === 'wifi' && !confirm('ภาพนี้มีข้อมูลเข้าใช้ Wi-Fi ต้องการเก็บในประวัติด้วยไหม? กดยกเลิกเพื่อดาวน์โหลดอย่างเดียว')) entry = null;
         // Keep the actual download synchronous with the user gesture on mobile.
@@ -117,7 +118,7 @@ const QRExport = (() => {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href),60000);
         countExport(kind,ext,entry).catch(() => console.warn('บันทึกสถิติ QR ไม่สำเร็จ'));
-        if (entry) return QrHistory.save(entry,readLogo(job.png));
+        if (entry) return QrHistory.save(entry,job.png);
         return Toast.fire({icon:'success',title:'ดาวน์โหลด '+ext.toUpperCase()+' '+job.resolution+' × '+job.resolution+' px'});
     }
     return {choose,update,download};

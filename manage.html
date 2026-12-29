@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | QR Code CPDKK</title>
-    <link rel="stylesheet" href="manage.css?v=12">
+    <link rel="stylesheet" href="manage.css?v=13">
     <script src="logos.js?v=2" defer></script>
-    <script src="session.js" defer></script>
+    <script src="session.js?v=3" defer></script>
     <script src="manage.js?v=12" defer></script>
-    <script src="members.js?v=14" defer></script>
+    <script src="members.js?v=15" defer></script>
 </head>
 <body>
     <header><nav>
@@ -54,6 +54,7 @@
         <section id="manager" hidden>
             <a href="./">← กลับไปสร้าง QR Code</a>
             <div id="admin-tabs" hidden>
+                <button id="dashboard-tab" aria-pressed="false" aria-controls="dashboard-page">ภาพรวม</button>
                 <button id="logos-tab" aria-pressed="true" aria-controls="logo-page">โลโก้แบรนด์</button>
                 <button id="users-tab" aria-pressed="false" aria-controls="users-page">จัดการผู้ใช้</button>
                 <button id="admin-short" type="button">Smart Short Link</button>
@@ -61,6 +62,24 @@
                 <button id="usage-tab" aria-pressed="false" aria-controls="usage-page">การใช้งาน Supabase</button>
                 <button id="password-tab" aria-pressed="false" aria-controls="password-page">รหัสผ่าน Admin</button>
             </div>
+            <section id="dashboard-page" hidden>
+                <div class="bar"><h1>ภาพรวมระบบ</h1><button id="dashboard-refresh">โหลดใหม่</button></div>
+                <p id="dash-message" role="status"></p>
+                <div id="dash-cards"></div>
+                <section class="card">
+                    <div class="bar"><h2>การเปิดลิงก์และ Dynamic QR</h2>
+                        <select id="dash-period" aria-label="ช่วงเวลา">
+                            <option value="day">รายวัน · 30 วัน</option>
+                            <option value="month">รายเดือน · 12 เดือน</option>
+                            <option value="year">รายปี</option>
+                        </select>
+                    </div>
+                    <p id="dash-total"></p>
+                    <div id="dash-chart"></div>
+                    <small>เวลาไทย • นับการเปิดลิงก์สำเร็จ ทั้งจากการสแกนและการคลิก ไม่รวม QR แบบคงที่</small>
+                </section>
+                <section class="card"><h2>10 อันดับลิงก์ที่เปิดมากที่สุด · ตลอดเวลา</h2><ol id="dash-top"></ol></section>
+            </section>
             <section id="exports-page" hidden>
                 <div class="bar"><h1>ประวัติการสร้าง QR</h1><button id="exports-refresh">โหลดใหม่</button></div>
                 <p>นับทุกครั้งที่กดดาวน์โหลด PNG หรือ SVG จากหน้าสร้าง QR ยอดสะสมยังอยู่เมื่อลบหรือล้างประวัติส่วนตัว</p>
@@ -195,10 +214,10 @@
         <div id="message" role="status" aria-live="polite"></div>
     </main>
     <dialog id="clean-dialog" aria-labelledby="clean-heading">
-        <h2 id="clean-heading">ยืนยันล้างประวัติถาวร?</h2>
+        <h2 id="clean-heading">ยืนยันย้ายประวัติไปถังขยะ?</h2>
         <p id="clean-description"></p>
-        <p>รายการที่ลบจะกู้คืนจากเว็บไม่ได้</p>
-        <div class="bar"><button id="clean-cancel" autofocus>ยกเลิก</button><button class="danger" id="clean-confirm">ยืนยันล้างถาวร</button></div>
+        <p>เจ้าของกู้คืนได้ภายใน 30 วัน ระบบจะคืนพื้นที่เมื่อประมวลผลรายการที่หมดเวลาแล้ว</p>
+        <div class="bar"><button id="clean-cancel" autofocus>ยกเลิก</button><button class="danger" id="clean-confirm">ย้ายไปถังขยะ</button></div>
     </dialog>
     <dialog id="member-trash" aria-labelledby="trash-heading">
         <h2 id="trash-heading"></h2>

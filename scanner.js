@@ -47,13 +47,19 @@ window.QRScanner = (() => {
         output.value = text;
         get('result').hidden = false;
         const value = text.trim();
+        const warning = get('warning');
+        warning.hidden = true;
+        link.hidden = true;
+        link.removeAttribute('href');
         if (/^https?:\/\//i.test(value) && !/[\s\\]/.test(value)) {
             try {
                 const url = new URL(value);
-                if (!url.username && !url.password) {
+                warning.hidden=false;
+                if (Workspace.safe(value)) {
+                    warning.textContent = 'ปลายทาง '+url.hostname+' • ตรวจชื่อเว็บไซต์ก่อนเปิด และอย่ากรอกรหัสผ่านหรือ OTP หากไม่แน่ใจ';
                     link.href = url.href;
                     link.hidden = false;
-                }
+                } else warning.textContent='ลิงก์นี้ไม่ผ่านการตรวจเบื้องต้น ระบบจึงปิดปุ่มเปิดลิงก์';
             } catch { /* Invalid URLs are displayed as plain text. */ }
         }
         message('สแกนสำเร็จแล้ว', false, true);

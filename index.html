@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>QR Code Generator Pro</title>
+    <link rel="manifest" href="app.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#047857">
+    <link rel="stylesheet" href="workspace.css?v=1">
     <!-- [ข้อ 4] โหลด Tailwind แบบ async ไม่บล็อก render -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -237,7 +241,7 @@
                 <div class="qr-account flex items-center gap-1 text-sm">
                     <button id="member-login" onclick="handleAuth()" class="px-3 py-1.5 font-semibold text-emerald-700 whitespace-nowrap">เข้าสู่ระบบ</button>
                     <button id="admin-menu" hidden onclick="openLogoManager()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold whitespace-nowrap">Admin</button>
-                    <strong id="my-display" class="text-emerald-800"></strong>
+                    <button id="my-display" title="โปรไฟล์ของฉัน" class="text-emerald-800 font-bold"></button>
                     <button id="member-logout" class="px-3 py-1.5 text-red-600 whitespace-nowrap" hidden>ออกจากระบบ</button>
                 </div>
 
@@ -536,6 +540,7 @@
             <div id="scan-result" hidden class="text-left">
                 <label for="scan-text" class="font-bold">ผลการสแกน</label>
                 <textarea id="scan-text" rows="3" dir="auto" readonly spellcheck="false"></textarea>
+                <p id="scan-warning" role="status" class="text-sm text-amber-800 mb-2 break-all" hidden></p>
                 <div class="scan-actions">
                     <button id="scan-copy" class="btn-magic text-white">คัดลอก</button>
                     <a id="scan-open" hidden class="scan-secondary" target="_blank" rel="noopener noreferrer">เปิดลิงก์</a>
@@ -563,7 +568,15 @@
                 <p id="short-status" class="text-sm break-all" role="status"></p>
             </form>
             <div class="flex items-center justify-between"><h3 class="font-bold text-lg theme-text">รายการลิงก์สั้น</h3><button id="short-refresh" class="border rounded-lg p-2 text-sm">โหลดใหม่</button></div>
+            <div class="qr-tools">
+                <input type="search" id="link-search" placeholder="ค้นหาชื่อ ลิงก์ หรือปลายทาง" aria-label="ค้นหาลิงก์">
+                <select hidden id="link-owner" aria-label="ผู้สร้าง"><option value="">ทุกผู้สร้าง</option></select>
+                <select id="link-state" aria-label="สถานะลิงก์"><option value="">ทุกสถานะ</option><option value="เปิด">ใช้งาน</option><option>พัก</option><option>รอเริ่ม</option><option>หมดอายุ</option></select>
+                <button id="link-export">ส่งออก CSV</button>
+                <button data-bin>ถังขยะ</button>
+            </div>
             <div id="short-list" class="text-sm"></div>
+            <div id="link-pager" class="qr-tools" hidden><button id="link-prev">ก่อนหน้า</button><span id="link-page"></span><button id="link-next">ถัดไป</button></div>
             <template id="short-table">
                 <table class="short-table" aria-label="รายการลิงก์สั้น">
                     <thead><tr><th>ลิงก์สั้น / ปลายทาง</th><th class="owner">ผู้สร้าง</th><th class="status">สถานะ</th><th class="count">ยอดเปิด</th><th>จัดการ</th></tr></thead>
@@ -573,7 +586,7 @@
         </section>
         <section id="section-mine" class="tab-content glass-card rounded-2xl p-5 sm:p-8">
             <div id="dynamic-panel" hidden class="mb-6 border-b pb-4">
-                <div class="flex items-center justify-between"><h2 class="font-bold text-xl theme-text">Dynamic QR</h2><button class="border rounded-lg p-2" id="dynamic-refresh">โหลดใหม่</button></div>
+                <div class="flex items-center justify-between flex-wrap gap-2"><h2 class="font-bold text-xl theme-text">Dynamic QR</h2><div class="qr-tools"><button id="dynamic-export">ส่งออก CSV</button><button id="dynamic-refresh">โหลดใหม่</button></div></div>
                 <div id="dynamic-list" class="text-sm mt-3"></div>
             </div>
             <div class="flex flex-wrap justify-between gap-3 items-center">
@@ -585,7 +598,13 @@
                 <strong id="star-count" class="text-amber-700">ติดดาว 0/20</strong>
                 <span class="text-gray-600">รายการติดดาวจะไม่ถูกล้างเมื่อผู้ดูแลล้างประวัติ</span>
             </div>
-            <input id="my-search" type="search" placeholder="ค้นหาชื่อ QR" aria-label="ค้นหาชื่อ QR" class="border rounded-lg w-full p-2 my-4">
+            <div class="qr-tools mt-4">
+                <input id="my-search" type="search" placeholder="ค้นหาชื่อ QR" aria-label="ค้นหาชื่อ QR">
+                <select id="folder" aria-label="โฟลเดอร์"><option value="">ทุกโฟลเดอร์</option></select>
+                <button id="folder-new">+ โฟลเดอร์</button><button id="folder-rename" hidden>เปลี่ยนชื่อ</button>
+                <button id="history-export">ส่งออก CSV</button><button data-bin>ถังขยะ</button>
+                <button id="profile-open">โปรไฟล์ของฉัน</button>
+            </div>
             <p id="my-status" role="status" class="text-sm text-gray-600"></p>
             <div class="history-scroll" tabindex="0" role="region" aria-label="ประวัติ QR เลื่อนซ้ายขวาเพื่อดูทุกคอลัมน์">
                 <table class="history-table" aria-label="ประวัติการสร้าง QR ของฉัน">
@@ -604,17 +623,18 @@
     </div>
 
     <footer class="w-full text-center p-3 sm:p-4 mt-auto">
+        <button id="install-app" class="text-sm text-emerald-800 p-2">ติดตั้งแอป QR CPDKK</button>
         <p class="text-[10px] sm:text-xs text-gray-400 font-medium"><span class="font-bold theme-text">นายนิธิกร เสริมปรุงสุข</span> นักวิชาการสหกรณ์ &nbsp;|&nbsp; เวอร์ชัน 1.0 &nbsp;|&nbsp; สงวนลิขสิทธิ์ &copy; 2026</p>
     </footer>
 
     <!-- โหลด Library หลัก — ไม่ใช้ defer เพราะ Google Apps Script HtmlService ไม่รองรับ -->
-    <script src="logos.js?v=3"></script>
+    <script src="logos.js?v=4"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="vendor/qrcode.js"></script>
     <script src="vendor/jsQR.js"></script>
-    <script src="scanner.js?v=2"></script>
+    <script src="scanner.js?v=3"></script>
     <script src="qr-render.js?v=2"></script>
-    <script src="qr-export.js?v=4"></script>
+    <script src="qr-export.js?v=5"></script>
 
     <script>
         // [ข้อ 4] ใช้ตัวแปร global แต่ init หลัง defer scripts โหลดเสร็จ
@@ -771,7 +791,7 @@
             const frame = dialog.querySelector('iframe');
             const unified = !QrSession.account?.admin;
             dialog.classList.toggle('compact', unified);
-            frame.src = unified ? 'manage.html?v=16&panel=1&login=1' : 'manage.html?v=16&panel=1';
+            frame.src = unified ? 'manage.html?v=17&panel=1&login=1' : 'manage.html?v=17&panel=1';
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);
@@ -862,8 +882,9 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="session.js?v=2"></script>
-    <script src="dynamic.js?v=7"></script>
-    <script src="history.js?v=13"></script>
+    <script src="session.js?v=3"></script>
+    <script src="workspace.js?v=1"></script>
+    <script src="dynamic.js?v=8"></script>
+    <script src="history.js?v=14"></script>
 </body>
 </html>

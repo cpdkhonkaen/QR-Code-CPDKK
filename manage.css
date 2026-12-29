@@ -127,6 +127,20 @@ dialog strong { overflow-wrap:anywhere }
 .usage-detail dd { margin:4px 0 0; font-size:16px; font-weight:bold }
 
 .cleanup { margin-top:16px }
+#dash-cards { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px }
+#dash-cards div { background:white;border:1px solid var(--line);padding:16px;border-radius:16px }
+#dash-cards strong { display:block;font-size:25px;color:#047857;margin-top:6px }
+#dash-cards .warn strong { color:#b44309 }
+#dashboard-page .card { margin-top:16px }
+#dashboard-page .bar { flex-wrap:wrap;gap:10px }
+#dash-period { font:inherit;border:1px solid var(--line);padding:8px;border-radius:10px;background:white }
+#dash-chart { display:flex;align-items:end;gap:6px;overflow:auto;border-bottom:1px solid var(--line);margin:14px 0 }
+#dash-chart div { flex:1;min-width:45px;text-align:center;font-size:13px }
+#dash-chart progress { display:block;transform:rotate(-90deg);width:128px;height:20px;margin:54px auto;accent-color:#059669 }
+#dash-chart span { display:block;height:130px;overflow:hidden;position:relative }
+#dash-chart progress { position:absolute;left:50%;margin-left:-64px }
+#dash-top li { padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere }
+#dash-top b { float:right;color:#047857;padding-left:12px }
 .cleanup-tools { display:flex; flex-wrap:wrap; gap:12px; align-items:end }
 .cleanup-tools label { margin:0; flex:1; min-width:120px }
 .cleanup-tools select { display:block; width:100%; margin-top:5px; padding:8px; min-height:42px; border-radius:10px; background:white; color:inherit; border:1px solid var(--line); font:inherit }
