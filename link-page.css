@@ -1,0 +1,41 @@
+.lp-public { min-height:100vh; padding:clamp(20px,7vh,76px) 14px; background:radial-gradient(ellipse at top,#d9f3ea,transparent 65%),#f3f7fa; font-family:system-ui,sans-serif }
+.lp-card { --accent:#047456; --tint:#e4f7ef; background:white; border-radius:24px; overflow:hidden; color:#173247; margin:auto; width:100%; max-width:480px; box-shadow:0 14px 50px #11364813; overflow-wrap:anywhere; text-align:left; line-height:1.55 }
+.lp-blue { --accent:#1957ae; --tint:#eaf3ff }
+.lp-plum { --accent:#7538a2; --tint:#f6edff }
+.lp-head { padding:32px 22px 28px; background:radial-gradient(circle at 94% 0,#ffffff20 0 22%,transparent 22.4% 28%,#ffffff0c 28.5% 36%,transparent 36.5%),var(--accent); color:white; border:0 }
+.lp-brand { font-size:11px; letter-spacing:2px; font-weight:700 }
+.lp-head h1,.lp-head h3 { font-weight:700; font-size:25px; margin:12px 0 0; color:white }
+.lp-head p { margin:8px 0 0; font-size:15px; white-space:pre-line; color:white }
+.lp-card .lp-link { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; margin:14px 16px; padding:14px; border:1px solid #dde6eb; border-radius:16px; color:inherit; text-decoration:none; font-size:16px }
+.lp-card a.lp-link:hover,.lp-card a.lp-link:focus-visible { border-color:var(--accent); background:var(--tint) }
+.lp-link b { background:var(--tint); color:var(--accent); border-radius:12px; font-size:14px; padding:10px }
+.lp-link small { display:block; color:#536579; font-size:13px }
+.lp-arrow { color:var(--accent); font-size:22px }
+.lp-card footer { color:#566a7a; font-size:12px; padding:8px 12px 24px; text-align:center }
+#section-pages { max-width:1150px; color:#21394c; scroll-margin-top:110px }
+#section-pages h2 { color:#047456; font-size:22px; font-weight:700 }
+.lp-bar,.lp-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+.lp-bar { justify-content:space-between }
+.lp-item { border-top:1px solid #d8e6e4; padding:16px 0; overflow-wrap:anywhere }
+.lp-muted { color:#54677b; font-size:14px }
+.lp-btn { display:inline-flex; justify-content:center; align-items:center; background:white; color:#05674f; border:1px solid #c7ded8; border-radius:11px; font-weight:600; padding:9px 13px; min-height:42px; font-size:14px }
+.lp-btn:hover { border-color:#079571; background:#e7faf3 }
+.lp-btn.lp-primary { background:#047959; color:white; border-color:transparent }
+.lp-btn.lp-primary:hover { background:#066344 }
+.lp-btn:disabled { opacity:.4; cursor:default }
+.lp-layout { display:grid; gap:28px; grid-template-columns:minmax(0,1.35fr) minmax(310px,1fr); align-items:start }
+.lp-layout aside { text-align:center; background:#eff6f5; border-radius:22px; padding:18px; position:sticky; top:110px; max-height:calc(100vh - 125px); overflow:auto }
+.lp-preview { margin:16px auto 0; max-width:375px }
+.lp-form,.lp-fields,.lp-field { display:grid; gap:14px; min-width:0 }
+.lp-form label { font-weight:600; font-size:15px }
+.lp-form input:not([type=checkbox]),.lp-form textarea,.lp-form select { display:block; border-radius:11px; border:1px solid #ccdfda; padding:10px 12px; width:100%; min-width:0; font-size:16px; font-weight:400; background:white; margin-top:5px }
+.lp-field { background:#f4faf8; border-radius:16px; border:1px solid #dcebe6; padding:14px; gap:5px }
+.lp-field strong { margin-right:auto }
+.lp-error { color:#b02436; font-size:14px }
+.lp-error:empty { display:none }
+@media(max-width:800px) {
+    .lp-layout { grid-template-columns:minmax(0,1fr) }
+    .lp-layout aside { position:static; max-height:none; padding:12px 6px }
+    .lp-btn { padding:9px 11px }
+    #section-pages { scroll-margin-top:200px }
+}

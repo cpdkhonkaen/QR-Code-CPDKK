@@ -29,7 +29,7 @@ const QrHistory = (() => {
         const matches=value=>value?.toLowerCase().includes(term);
         const rows=[];
         for (const {link,files} of entries) {
-            const allNames=!term || matches(link?.title) || matches(link?.target);
+            const allNames=!term || matches(link?.title) || matches(LinkPage.is(link?.target)?DynamicQR.middle(link):link?.target);
             const selected=files.filter(f=>(allNames || matches(f.title)) && (!onlyStarred || f.star_slot!=null) &&
                 (!folder.value || folder.value===(f.folder_id || 'none')));
             if (!selected.length && (files.length || !allNames || onlyStarred || (folder.value && folder.value!=='none'))) continue;
@@ -83,8 +83,8 @@ const QrHistory = (() => {
         const data=[['ชื่องาน','ประเภท','ไฟล์','สร้างเมื่อ','ปลายทาง','ติดดาว','โฟลเดอร์','ลิงก์กลาง','สถานะ','ยอดเปิด','ผู้สร้าง','ชื่อไฟล์เดิม']];
         for (const {link,files} of visibleEntries()) {
             for (const f of files.length?files:[null]) data.push([
-                link?.title || f.title,link?'Dynamic QR':kinds[f.kind],f?.format,(f || link).created_at,
-                link?.target || f?.destination_url,!!f?.star_slot,f?folderName(f.folder_id):'',
+                link?.title || f.title,LinkPage.is(link?.target)?'Smart Link Page':link?'Dynamic QR':kinds[f.kind],f?.format,(f || link).created_at,
+                LinkPage.is(link?.target)?DynamicQR.middle(link):link?.target || f?.destination_url,!!f?.star_slot,f?folderName(f.folder_id):'',
                 link?DynamicQR.middle(link):'',link?DynamicQR.stateOf(link):'',link?.scans,
                 link?.owner?.display_name || user.display_name,f?.title
             ]);
@@ -108,6 +108,7 @@ const QrHistory = (() => {
         starFilter.setAttribute('aria-pressed','false');
         starCount.textContent = 'ติดดาว 0/20';
         DynamicQR.reset(account);
+        SmartPages.reset(account);
         sequence++;
         clearTimeout(timer);
         if (observer) observer.disconnect();
@@ -122,10 +123,11 @@ const QrHistory = (() => {
         shortTab.style.display = account?.token ? 'flex' : 'none';
         byId('member-logout').hidden = byId('my-info').hidden = !account;
         const url = new URL(location.href);
-        if (account?.token && url.searchParams.get('view') === 'short') {
+        const view=url.searchParams.get('view');
+        if (account?.token && ['short','pages'].includes(view)) {
             url.searchParams.delete('view');
             window.history.replaceState(null,'',url);
-            shortTab.click();
+            byId('nav-'+view).click();
         } else switchTab('create');
     }
 
@@ -342,7 +344,7 @@ const QrHistory = (() => {
         if (link) {
             const badge=document.createElement('span'),edit=document.createElement('button');
             badge.className='dynamic-badge';
-            badge.textContent='Dynamic QR';
+            badge.textContent=LinkPage.is(link.target)?'Smart Link Page':'Dynamic QR';
             badge.title=DynamicQR.stateOf(link)+' · เปิด '+link.scans+' ครั้ง';
             kind.append(badge);
             edit.className='dynamic-edit';
@@ -359,7 +361,7 @@ const QrHistory = (() => {
             const box=document.createElement('div');
             box.className='history-url';
             dest.append(box);
-            if (link || row.destination_url) return showUrl(box,link?.target || row.destination_url);
+            if (link || row.destination_url) return showUrl(box,LinkPage.is(link?.target)?DynamicQR.middle(link):link?.target || row.destination_url);
             box.textContent='กำลังอ่าน URL จากภาพ…';
             const account=user;
             box.readUrl=()=>{queue=queue.then(()=>readOldUrl(box,row,account));};

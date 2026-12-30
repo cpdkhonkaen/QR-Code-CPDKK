@@ -73,7 +73,8 @@ const DynamicQR = (() => {
         setDataType('url');
         input.value = middle(row);
         el('my-title').value = row.title;
-        note.textContent = row.slug ? 'เปลี่ยนปลายทางได้ใน Smart Short Link' : 'พร้อมดาวน์โหลด Dynamic QR • เปลี่ยนปลายทางใน “ประวัติของฉัน”';
+        note.textContent = LinkPage.is(row.target) ? 'พร้อมดาวน์โหลด QR • แก้ไขปุ่มใน Smart Link Page ได้โดยใช้ QR เดิม' :
+            row.slug ? 'เปลี่ยนปลายทางได้ใน Smart Short Link' : 'พร้อมดาวน์โหลด Dynamic QR • เปลี่ยนปลายทางใน “ประวัติของฉัน”';
         el('dynamic-new').hidden = true;
         updateQR();
         input.scrollIntoView({block:'center'});
@@ -138,6 +139,7 @@ const DynamicQR = (() => {
         return active;
     }
     async function edit(row) {
+        if (LinkPage.is(row?.target)) return SmartPages.edit(row);
         const owner = account;
         if (!owner?.token) return;
         const form = document.createElement('form');
@@ -366,5 +368,5 @@ const DynamicQR = (() => {
         } finally { submit.disabled = false; }
     };
     el('dynamic-new').onclick = () => edit();
-    return {reset,load,records,middle,stateOf,edit,show};
+    return {reset,load,records,middle,stateOf,edit,show,write};
 })();

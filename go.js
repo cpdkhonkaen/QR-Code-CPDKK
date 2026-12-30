@@ -12,6 +12,13 @@
             state.textContent = 'ไม่พบ QR นี้ หรือลิงก์ยังไม่เปิดใช้งาน ถูกพัก หรือหมดอายุแล้ว';
             return;
         }
+        if (LinkPage.is(target)) {
+            const page = LinkPage.decode(target);
+            document.title = page.title + ' · Smart Link Page';
+            document.body.className = 'lp-public';
+            document.body.replaceChildren(LinkPage.render(page));
+            return;
+        }
         const url = new URL(target);
         if (!['http:','https:'].includes(url.protocol) || url.username || url.password ||
             (url.origin === location.origin && url.pathname === location.pathname)) throw Error();
