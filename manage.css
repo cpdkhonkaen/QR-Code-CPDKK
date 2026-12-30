@@ -54,6 +54,13 @@ summary { cursor:pointer; text-align:center; color:var(--green) }
 label { display:block; margin:16px 0 6px; font-weight:600; font-size:14px }
 button, input { font:inherit; color:inherit; background:white; border-radius:10px; border:1px solid #cfdcd9; min-height:42px; padding:7px 11px }
 input { width:100%; min-width:0 }
+.password-field { position:relative }
+.password-field #password { padding-right:48px; min-height:44px }
+#password::-ms-reveal { display:none }
+#toggle-password { position:absolute; inset:0 0 0 auto; width:44px; padding:0; border:none; display:grid; place-items:center; color:var(--green); background:transparent }
+#toggle-password:hover { background:#0478570d }
+#toggle-password:focus-visible { outline:2px solid var(--green); outline-offset:-4px }
+#password[type=password] + button .eye-slash { display:none }
 button { cursor:pointer; font-size:14px; font-weight:600; white-space:nowrap }
 button:enabled:hover { border-color:var(--green); background:#f0faf6 }
 button:disabled { opacity:.46; cursor:default }

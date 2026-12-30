@@ -185,7 +185,18 @@ emailField.addEventListener('blur', prepareEmail);
 el('login').noValidate = true;
 
 const profileFields = [...el('profile').querySelectorAll('input')];
+const togglePassword = el('toggle-password');
+function revealPassword(visible) {
+    el('password').type = visible ? 'text' : 'password';
+    togglePassword.title = visible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+    togglePassword.setAttribute('aria-label',togglePassword.title);
+}
+togglePassword.onclick = () => revealPassword(el('password').type === 'password');
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) revealPassword(false);
+});
 function registration(enabled) {
+    revealPassword(false);
     el('profile').hidden = !enabled;
     for (const field of profileFields) field.disabled = !enabled;
     el('remember-label').hidden = enabled || !unified;
@@ -300,6 +311,7 @@ el('setup').onsubmit = event => {
 
 el('login').onsubmit = event => {
     event.preventDefault();
+    revealPassword(false);
     prepareEmail();
     if (!event.currentTarget.reportValidity()) return;
     if (!el('profile').hidden) return sendEmail('signup');
