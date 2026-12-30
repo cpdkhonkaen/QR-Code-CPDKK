@@ -69,7 +69,7 @@ const DynamicQR = (() => {
         formShort.reset();
         feedback.textContent = '';
         el('manage-account').hidden = !user?.admin;
-        el('dynamic-new').hidden = !user?.token;
+        el('dynamic-form').replaceChildren();
         if (!user) {
             applyGuestMode();
             note.textContent = '';
@@ -82,13 +82,11 @@ const DynamicQR = (() => {
         el('my-title').value = row.title;
         note.textContent = LinkPage.is(row.target) ? 'พร้อมดาวน์โหลด QR • แก้ไขปุ่มใน Smart Link Page ได้โดยใช้ QR เดิม' :
             row.slug ? 'เปลี่ยนปลายทางได้ใน Smart Short Link' : 'พร้อมดาวน์โหลด Dynamic QR • เปลี่ยนปลายทางใน “ประวัติของฉัน”';
-        el('dynamic-new').hidden = true;
         updateQR();
         input.scrollIntoView({block:'center'});
     }
     input.addEventListener('input', () => {
         note.textContent = '';
-        el('dynamic-new').hidden = !account?.token;
     });
     function localTime(v) {
         if (!v) return '';
@@ -149,6 +147,8 @@ const DynamicQR = (() => {
         if (LinkPage.is(row?.target)) return SmartPages.edit(row);
         const owner = account;
         if (!owner?.token) return;
+        const host = el('dynamic-form');
+        if (!row && host.firstChild) return;
         const form = document.createElement('form');
         form.className = 'text-left text-sm';
         function field(label, type, value, length) {
@@ -163,36 +163,56 @@ const DynamicQR = (() => {
             return box;
         }
         const title = field(row?.slug ? 'ชื่อลิงก์' : 'ชื่อ QR','text',row?.title || el('my-title').value || 'QR ลิงก์',100);
-        const url = field('URL ปลายทาง','url',row?.target || input.value.trim(),8192);
+        const url = field('URL ปลายทาง','url',row?.target || (note.textContent ? '' : input.value.trim()),8192);
         const start = field('เริ่มใช้งาน (เว้นว่างเพื่อเริ่มทันที)','datetime-local',localTime(row?.starts_at));
         const end = field('สิ้นสุด (เว้นว่างหากไม่หมดอายุ)','datetime-local',localTime(row?.ends_at));
         const active = row && !row.slug ? editControls(form,row,url) : null;
         form.onsubmit = e => e.preventDefault();
+        async function save(invalid) {
+            let target;
+            try { target = destination(url.value); } catch { return invalid('กรอก URL เว็บไซต์ เช่น https://example.com ที่ไม่ใช่ลิงก์กลางของระบบ'); }
+            if (!title.value.trim()) return invalid('กรุณาระบุชื่อ');
+            if (start.value && end.value && start.value >= end.value) return invalid('เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม');
+            if (owner !== account) return invalid('กรุณาเข้าสู่ระบบใหม่');
+            const body = {title:title.value.trim(),target,
+                starts_at:start.value ? new Date(start.value).toISOString() : null,
+                ends_at:end.value ? new Date(end.value).toISOString() : null};
+            if (!row) body.member_id = owner.id;
+            if (active) body.active=active.checked;
+            try { return await write(row,body); }
+            catch { return invalid('บันทึกไม่ได้ กรุณาตรวจ URL หรือเข้าสู่ระบบใหม่'); }
+        }
+        if (!row) {
+            const submit=document.createElement('button'), status=document.createElement('p');
+            submit.type='submit';
+            submit.textContent='สร้างและไปปรับแต่ง QR Code';
+            status.setAttribute('role','status');
+            url.placeholder='https://example.com';
+            form.append(status,submit);
+            form.onsubmit=async event=>{
+                event.preventDefault();
+                if (submit.disabled) return;
+                submit.disabled=true;
+                status.textContent='กำลังสร้าง…';
+                try {
+                    const created=await save(message=>{status.textContent=message;return false;});
+                    if (!created || owner!==account) return;
+                    host.replaceChildren();
+                    if (el('section-dynamic').classList.contains('active')) show(created);
+                    else Toast.fire({icon:'success',title:'สร้าง Dynamic QR แล้ว ดูได้ในประวัติของฉัน'});
+                } finally { submit.disabled=false; }
+            };
+            host.append(form);
+            return;
+        }
         const result = await Swal.fire({
-            title:row?.slug ? 'แก้ไขลิงก์สั้น' : row ? 'แก้ไข Dynamic QR' : 'สร้าง Dynamic QR', html:form,
-            confirmButtonText:row ? 'บันทึก' : 'สร้างลิงก์กลาง', confirmButtonColor:'#047857',
+            title:row.slug ? 'แก้ไขลิงก์สั้น' : 'แก้ไข Dynamic QR', html:form,
+            confirmButtonText:'บันทึก',confirmButtonColor:'#047857',
             showCancelButton:true,cancelButtonText:'ยกเลิก',showLoaderOnConfirm:true,
             allowOutsideClick:() => !Swal.isLoading(),
-            preConfirm:async () => {
-                const invalid = message => { Swal.showValidationMessage(message); return false; };
-                let target;
-                try { target = destination(url.value); } catch { return invalid('กรอก URL เว็บไซต์ เช่น https://example.com ที่ไม่ใช่ลิงก์กลางของระบบ'); }
-                if (!title.value.trim()) return invalid('กรุณาระบุชื่อ');
-                if (start.value && end.value && start.value >= end.value) return invalid('เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม');
-                if (owner !== account) return invalid('กรุณาเข้าสู่ระบบใหม่');
-                const body = {title:title.value.trim(),target,
-                    starts_at:start.value ? new Date(start.value).toISOString() : null,
-                    ends_at:end.value ? new Date(end.value).toISOString() : null};
-                if (!row) body.member_id = owner.id;
-                if (active) body.active=active.checked;
-                try { return await write(row,body); }
-                catch { return invalid('บันทึกไม่ได้ กรุณาตรวจ URL หรือเข้าสู่ระบบใหม่'); }
-            }
+            preConfirm:()=>save(message=>{Swal.showValidationMessage(message);return false;})
         });
-        if (result.isConfirmed && owner === account) {
-            if (row) await load(!!row.slug);
-            else show(result.value);
-        }
+        if (result.isConfirmed && owner === account) await load(!!row.slug);
     }
     async function write(row,body) {
         const [saved] = await LogoLibrary.request(base + (row ? '?id=eq.'+row.id : ''),{
@@ -373,6 +393,5 @@ const DynamicQR = (() => {
             if (owner === account) feedback.textContent = err.status === 409 ? 'ชื่อย่อนี้เคยใช้แล้ว กรุณาเลือกชื่อใหม่' : 'สร้างลิงก์ไม่ได้ กรุณาตรวจสอบ URL และการเข้าสู่ระบบ';
         } finally { submit.disabled = false; }
     };
-    el('dynamic-new').onclick = () => edit();
     return {reset,load,records,middle,stateOf,edit,show,write,historyKey};
 })();

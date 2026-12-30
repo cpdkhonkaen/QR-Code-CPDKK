@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CPDKK Smart Tools</title>
     <meta name="description" content="ศูนย์รวมเครื่องมือดิจิทัล สำนักงานสหกรณ์จังหวัดขอนแก่น สร้างและสแกน QR Code ย่อลิงก์ และรวมหลายลิงก์ในหน้าเดียว">
-    <link rel="stylesheet" href="tools.css?v=1">
+    <link rel="stylesheet" href="tools.css?v=2">
     <link rel="manifest" href="app.webmanifest?v=2">
     <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 64x64 256x256">
     <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
@@ -174,13 +174,9 @@
                     <img src="https://img2.pic.in.th/393a2076f179a3823.png" width="36" height="36" alt="" onerror="this.hidden=true">
                     <span>CPDKK Smart Tools</span>
                 </button>
-                <div class="tools-nav">
+                <div class="tools-nav" role="navigation" aria-label="เมนูหลัก">
                     <button id="nav-home" data-tool="home" aria-current="page">หน้าแรก</button>
-                    <div class="tools-picker">
-                        <button id="nav-tools" aria-controls="tools-options" aria-expanded="false">เครื่องมือ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-                        <div id="tools-options" hidden></div>
-                    </div>
-                    <button id="nav-mine" data-tool="mine">ประวัติของฉัน</button>
+
                 </div>
                 <div class="qr-account flex items-center gap-1 text-sm">
                     <button id="member-login" onclick="handleAuth()" class="px-3 py-1.5 font-semibold text-emerald-700 whitespace-nowrap">เข้าสู่ระบบ</button>
@@ -212,6 +208,12 @@
                 <h2 id="summary-title">ภาพรวมการใช้งาน</h2>
                 <dl id="tools-numbers"></dl>
             </section>
+        </section>
+        <div id="qr-tabs" role="navigation" aria-label="สร้างและจัดการ QR Code" hidden></div>
+        <section id="section-dynamic" class="tab-content glass-card rounded-2xl p-5 sm:p-8" aria-labelledby="dynamic-heading">
+            <h2 id="dynamic-heading">สร้าง Dynamic QR</h2>
+            <p>เปลี่ยนปลายทางได้ใน “ประวัติของฉัน” โดยใช้ภาพ QR เดิม</p>
+            <div id="dynamic-form"></div>
         </section>
         <div id="section-create" class="tab-content flex-col lg:flex-row gap-4">
             
@@ -263,7 +265,6 @@
                         <div id="input-url" class="input-group block">
                             <label class="block text-xs font-semibold text-gray-700 mb-1.5">ลิงก์ URL ปลายทาง</label>
                             <input type="url" id="data-url" placeholder="ใส่ URL ที่ช่องนี้ครับ" oninput="updateQR()" class="w-full px-4 py-2 sm:py-2.5 rounded-xl border-0 ring-1 ring-gray-200 focus:ring-2 outline-none transition-all text-sm">
-                            <button hidden type="button" id="dynamic-new" class="mt-3 rounded-lg bg-emerald-700 text-white px-3 py-2 text-sm">สร้าง Dynamic QR · แก้ปลายทางภายหลังได้</button>
                             <p id="dynamic-note" class="text-sm mt-1 text-emerald-800" role="status"></p>
                         </div>
                         <div id="input-text" class="input-group hidden">
@@ -835,8 +836,8 @@
     <script src="session.js?v=3"></script>
     <script src="workspace.js?v=2"></script>
     <script src="link-page.js?v=2"></script>
-    <script src="tools.js?v=3"></script>
-    <script src="dynamic.js?v=12"></script>
+    <script src="tools.js?v=4"></script>
+    <script src="dynamic.js?v=13"></script>
     <script src="pages.js?v=2"></script>
     <script src="history.js?v=18"></script>
 </body>
