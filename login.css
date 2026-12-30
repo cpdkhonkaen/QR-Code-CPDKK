@@ -13,6 +13,11 @@ body.compact {
     background:url(login-light.svg) left top / contain no-repeat; top:0; left:0;
 }
 .compact::after { inset:auto 0 0 auto; transform:rotate(180deg) }
+@media (prefers-reduced-motion: no-preference) {
+    .compact::before,.compact::after {
+        background-image:url(login-spark.svg),url(login-light.svg);
+    }
+}
 body.compact main {
     position:relative; z-index:1; width:100%; padding:32px 16px; min-height:100vh; min-height:100dvh; background:transparent;
     display:flex; flex-direction:column; justify-content:center; align-items:center; gap:clamp(18px,4vh,40px);
