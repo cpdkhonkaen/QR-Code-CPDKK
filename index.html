@@ -169,10 +169,17 @@
         }
         .qr-tabs { overflow-x:auto }
         #nav-short[hidden], #nav-pages[hidden] { display:none!important }
+        @media (min-width:761px) and (max-width:960px) {
+            .qr-tabs:has(#nav-pages:not([hidden])) {
+                max-width:100%; flex-wrap:wrap; justify-content:center;
+            }
+            .qr-tabs:has(#nav-pages:not([hidden])) .nav-btn {
+                padding-inline:clamp(6px,calc(5vw - 32px),16px); font-size:13px;
+            }
+        }
         @media(max-width:760px) {
             .qr-tabs:has(#nav-pages:not([hidden])) { display:grid;grid-template-columns:1fr 1fr;width:100% }
             .qr-tabs:has(#nav-pages:not([hidden])) #nav-mine { grid-column:1/-1 }
-            .qr-tabs #nav-pages { flex-direction:column;gap:2px }
         }
         .qr-tab-icon { display:grid; place-items:center; width:22px; height:22px; flex:none; border-radius:5px; color:#047857; background:#e0f5ec }
         #nav-scan .qr-tab-icon { width:28px; height:28px; border-radius:9px }
@@ -180,7 +187,7 @@
         .theme-gradient .qr-tab-icon { color:white; background:#ffffff29; box-shadow:inset 0 0 0 1px #ffffff55 }
         .qr-tab-icon svg { width:18px; height:18px }
         @media (max-width:520px) {
-            .qr-tabs #nav-create, .qr-tabs #nav-scan, .qr-tabs #nav-short { flex-direction:column; gap:2px }
+            .qr-tabs #nav-create, .qr-tabs #nav-scan, .qr-tabs #nav-short, .qr-tabs #nav-pages { flex-direction:column; gap:2px }
             .qr-tabs:has(#nav-short:not([hidden])) { display:grid; grid-template-columns:1fr 1fr; width:100% }
             .qr-tabs .nav-btn { font-size:clamp(11px,3vw,13px); padding-inline:clamp(4px,1.5vw,7px) }
         }
