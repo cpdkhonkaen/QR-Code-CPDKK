@@ -167,11 +167,15 @@ function cleanEmail(value) {
     return /^[\x20-\x7e]*$/.test(plain) ? plain : address;
 }
 
+const nameRequest = body => request('/functions/v1/qr-name-login',{method:'POST',body});
+const cleanName = value => value.trim().replace(/\s+/g,' ');
 function prepareEmail() {
-    const value = cleanEmail(emailField.value);
+    const isName = el('profile').hidden && !emailField.value.includes('@');
+    const value = isName ? cleanName(emailField.value) : cleanEmail(emailField.value).toLowerCase();
     if (value !== emailField.value) emailField.value = value;
     emailField.setCustomValidity('');
-    if (emailField.validity.valueMissing) emailField.setCustomValidity('กรุณากรอกอีเมล');
+    if (!value) emailField.setCustomValidity(isName ? 'กรุณากรอกชื่อ–นามสกุลหรืออีเมล' : 'กรุณากรอกอีเมล');
+    else if (isName && value.length > 80) emailField.setCustomValidity('ชื่อยาวเกิน 80 ตัวอักษร กรุณาใช้อีเมล');
     else if (emailField.validity.typeMismatch) {
         const bad = value.match(/[^\x21-\x7e]/u);
         emailField.setCustomValidity(bad
@@ -198,6 +202,13 @@ document.addEventListener('visibilitychange', () => {
 function registration(enabled) {
     revealPassword(false);
     el('profile').hidden = !enabled;
+    el('identity-label').textContent = enabled ? 'อีเมล (ใช้กู้รหัสผ่าน)' : 'ชื่อ–นามสกุล หรืออีเมล';
+    emailField.setCustomValidity('');
+    if (enabled && !emailField.value.includes('@')) {
+        el('qr_name').value = cleanName(emailField.value);
+        emailField.value = '';
+    }
+    emailField.type = emailField.inputMode = enabled ? 'email' : 'text';
     for (const field of profileFields) field.disabled = !enabled;
     el('remember-label').hidden = enabled || !unified;
     el('recover').hidden = enabled;
@@ -208,7 +219,7 @@ function registration(enabled) {
     el('password').autocomplete = enabled ? 'new-password' : 'current-password';
     el('password').minLength = enabled ? 8 : 0;
     el('password').placeholder = enabled ? 'อย่างน้อย 8 ตัวอักษร' : '';
-    el('advice').textContent = enabled ? 'กรุณาตรวจอีเมลให้ถูกต้อง เพื่อใช้กู้รหัสผ่านภายหลัง' : 'ใช้อีเมลและรหัสผ่านที่สมัครไว้';
+    el('advice').textContent = enabled ? 'ชื่อ–นามสกุลและอีเมลต้องไม่ซ้ำกับบัญชีที่มีอยู่' : 'เข้าสู่ระบบด้วยชื่อ–นามสกุลปัจจุบันหรืออีเมลที่สมัครไว้';
     el(enabled ? 'qr_name' : 'email').focus();
 }
 el('signup').onclick = () => {
@@ -219,6 +230,11 @@ if (unified && new URLSearchParams(location.search).has('signup')) registration(
 el('recover').onclick = () => sendEmail('recover');
 function sendEmail(action) {
     prepareEmail();
+    if (action === 'recover' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailField.value)) {
+        emailField.focus();
+        emailField.select();
+        return notify('กรอกอีเมลที่ใช้สมัคร แล้วกด “ลืมรหัสผ่าน” อีกครั้ง',true);
+    }
     if (!emailField.reportValidity()) return;
     const email = el('email').value.trim(), password = el('password').value;
     const signup = action === 'signup';
@@ -230,10 +246,19 @@ function sendEmail(action) {
         }
         data[field.id] = field.value.trim();
     }
-    if (signup && password.length < 8) return notify('กรอกรหัสผ่านอย่างน้อย 8 ตัวอักษรเพื่อสมัคร',true);
+    if (signup) {
+        data.qr_name = cleanName(data.qr_name);
+        if (data.qr_name.includes('@')) return notify('กรุณาใส่ชื่อ–นามสกุลโดยไม่ใช้เครื่องหมาย @',true);
+        if (password.length < 8) return notify('กรอกรหัสผ่านอย่างน้อย 8 ตัวอักษรเพื่อสมัคร',true);
+    }
     if (!signup && !confirm('ส่งลิงก์ตั้งรหัสผ่านไปที่ ' + email + '?')) return;
     run(async () => {
         let result;
+        if (signup) {
+            const match = await nameRequest({name:data.qr_name,check:true}).catch(()=>null);
+            if (match?.taken === true) fail('ชื่อนี้มีผู้ใช้แล้ว หากเป็นบัญชีของคุณ ให้เข้าสู่ระบบหรือลืมรหัสผ่าน');
+            if (match?.taken !== false) fail('ตรวจชื่อไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง');
+        }
         try {
             result = await request('/auth/v1/' + action + redirect, {method:'POST', body:signup ? {email,password,data} : {email}});
         } catch (error) {
@@ -370,11 +395,14 @@ el('login').onsubmit = event => {
         el('password').value = '';
         let session;
         try {
-            session = await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+            session = email.includes('@')
+                ? await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}})
+                : await nameRequest({name:email,password});
         } catch (error) {
             if (error.code==='email_not_confirmed') fail('กรุณากดลิงก์ยืนยันในอีเมลก่อนเข้าสู่ระบบ ตรวจโฟลเดอร์สแปมด้วย');
             if (error.status===429) fail('ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง');
-            if (error.code==='invalid_credentials') fail('อีเมลหรือรหัสผ่านไม่ถูกต้อง หากจำรหัสไม่ได้ให้กด “ลืมรหัสผ่าน”');
+            if (error.code==='invalid_credentials' || error.status===400) fail('ชื่อ อีเมล หรือรหัสผ่านไม่ถูกต้อง ลองใช้อีเมลที่สมัครไว้ หรือกด “ลืมรหัสผ่าน”');
+            if (!email.includes('@')) fail('เข้าสู่ระบบด้วยชื่อไม่ได้ในขณะนี้ กรุณาลองใช้อีเมล');
             if (error.code==='user_banned') fail('บัญชีถูกระงับ กรุณาติดต่อผู้ดูแล');
             fail('ติดต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');
         }

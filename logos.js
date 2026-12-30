@@ -11,6 +11,7 @@ const LogoLibrary = (() => {
         const options = { method, keepalive, headers: { apikey, ...headers }, signal: AbortSignal.timeout(25000) };
         if (token) options.cache = 'no-store';
         if (token) options.headers.Authorization = 'Bearer ' + token;
+        if (!token && path === '/functions/v1/qr-name-login') options.headers.Authorization = 'Bearer ' + apikey;
         if (body instanceof Blob) {
             options.body = body;
             options.headers['Content-Type'] = body.type;

@@ -7,9 +7,9 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | CPDKK Smart Tools</title>
     <link rel="stylesheet" href="manage.css?v=15">
-    <script src="logos.js?v=5" defer></script>
+    <script src="logos.js?v=6" defer></script>
     <script src="session.js?v=3" defer></script>
-    <script src="manage.js?v=16" defer></script>
+    <script src="manage.js?v=17" defer></script>
     <script src="members.js?v=15" defer></script>
 </head>
 <body>
@@ -35,15 +35,15 @@
         <form id="login" class="card">
             <h1 id="login-title">เข้าสู่ระบบผู้ดูแล</h1>
             <div id="profile" hidden>
-                <label for="qr_name">ชื่อ–นามสกุล</label>
+                <label for="qr_name">ชื่อ–นามสกุล (ใช้เป็น ID เข้าสู่ระบบ)</label>
                 <input id="qr_name" autocomplete="name" maxlength="80" required disabled>
                 <label for="qr_job">ตำแหน่ง</label>
                 <input id="qr_job" autocomplete="organization-title" maxlength="120" required disabled>
                 <label for="qr_group">กลุ่มงาน</label>
                 <input id="qr_group" maxlength="120" required disabled>
             </div>
-            <label for="email">อีเมล</label>
-            <input id="email" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required>
+            <label id="identity-label" for="email">ชื่อ–นามสกุล หรืออีเมล</label>
+            <input id="email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required>
             <label for="password">รหัสผ่าน</label>
             <div class="password-field">
                 <input id="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -58,7 +58,7 @@
             <label id="remember-label"><input id="remember" type="checkbox"> จดจำฉันบนอุปกรณ์นี้</label>
             <button id="login-submit" class="primary" type="submit">เข้าสู่ระบบ</button>
             <div class="bar"><button type="button" id="signup">สมัครสมาชิก</button><button type="button" id="recover">ลืมรหัสผ่าน</button></div>
-            <p id="advice" role="status">ใช้อีเมลและรหัสผ่านที่สมัครไว้</p>
+            <p id="advice" role="status">เข้าสู่ระบบด้วยชื่อ–นามสกุลปัจจุบันหรืออีเมลที่สมัครไว้</p>
             <a id="member-entry" href="./?view=login" hidden>เข้าสู่ระบบสมาชิก CPDKK Smart Tools →</a>
             <a href="./">← กลับหน้าแรก</a>
         </form>
