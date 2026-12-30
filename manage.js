@@ -242,26 +242,64 @@ function sendEmail(action) {
 }
 const enroll = access => request('/rest/v1/rpc/qr_enroll',{method:'POST',token:access,body:{}});
 
+function linkHelp(detail) {
+    el('login').hidden = el('setup').hidden = true;
+    el('link-detail').textContent = detail;
+    el('link-signin').href = memberLogin;
+    el('link-help').hidden = false;
+    notify('');
+}
+async function requestLink(action) {
+    const input = el('link-email'), status = el('link-status');
+    input.value = cleanEmail(input.value);
+    if (!input.reportValidity()) return;
+    const email = input.value, resend = action === 'resend';
+    if (!confirm((resend ? 'ส่งอีเมลยืนยันไปที่ ' : 'ส่งลิงก์ตั้งรหัสผ่านไปที่ ') + email + '?')) return;
+    el('link-resend').disabled = el('link-recover').disabled = true;
+    status.textContent = 'กำลังขอลิงก์ใหม่…';
+    try {
+        await request('/auth/v1/' + action + redirect, {
+            method:'POST', body:resend ? {email,type:'signup'} : {email}
+        });
+        status.textContent = (resend ? 'หากบัญชียังไม่ได้ยืนยันอีเมล ระบบจะส่งลิงก์ยืนยันให้' : 'หากมีบัญชีนี้ ระบบจะส่งลิงก์ตั้งรหัสผ่านให้') +
+            ' โปรดเปิดอีเมลฉบับล่าสุดและตรวจโฟลเดอร์สแปม';
+    } catch (error) {
+        status.textContent = error.status === 429 ? 'กรุณารอสักครู่ก่อนขอลิงก์อีกครั้ง' : 'ขอลิงก์ไม่ได้ กรุณาลองใหม่หรือติดต่อผู้ดูแล';
+    } finally {
+        el('link-resend').disabled = el('link-recover').disabled = false;
+    }
+}
+el('link-resend').onclick = () => requestLink('resend');
+el('link-recover').onclick = () => requestLink('recover');
+
 // Supabase returns the one-time email link session in the URL fragment.
 // Remove it before rendering the form. Never save it in browser storage.
 function handleEmailLink() {
-    if (embedded || !location.hash) return;
+    if (embedded) return;
     const fragment = new URLSearchParams(location.hash.slice(1));
-    history.replaceState(null, '', location.pathname);
+    const query = new URLSearchParams(location.search);
     const accessToken = fragment.get('access_token');
-    if (!accessToken && !fragment.has('error')) return;
+    const errorCode = fragment.get('error_code') || query.get('error_code');
+    const failed = errorCode || fragment.has('error') || query.has('error');
+    if (!accessToken && !failed && !fragment.has('type')) return;
+    history.replaceState(null, '', location.pathname);
+    if (failed || !accessToken) {
+        return linkHelp(errorCode === 'otp_expired' ?
+            'ลิงก์อาจหมดอายุหรือถูกเปิดไปแล้ว หากยังไม่ได้ยืนยัน ให้ขอลิงก์ใหม่ด้านล่าง' :
+            'กรุณาเปิดลิงก์จากอีเมลฉบับล่าสุด หรือขอลิงก์ใหม่ด้านล่าง');
+    }
+    el('login').hidden = true;
     run(async () => {
         try {
-            if (!accessToken) throw Error();
             if (fragment.get('type') === 'signup') {
                 await enroll(accessToken);
                 location.replace(memberLogin);
                 return;
             }
-            if (fragment.get('type') !== 'recovery') throw Error();
+            if (fragment.get('type') !== 'recovery') return linkHelp('กรุณาเปิดลิงก์จากอีเมลฉบับล่าสุด');
             token = accessToken;
         } catch {
-            fail('ลิงก์ใช้ไม่ได้หรือหมดอายุ กรุณาขอลิงก์ใหม่');
+            return linkHelp('โหลดข้อมูลสมาชิกไม่ได้ ลองเข้าสู่ระบบอีกครั้ง หากยังพบปัญหาให้ติดต่อผู้ดูแล');
         }
         el('login').hidden = true;
         el('setup').hidden = el('logout').hidden = false;

@@ -6,10 +6,10 @@
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | CPDKK Smart Tools</title>
-    <link rel="stylesheet" href="manage.css?v=14">
+    <link rel="stylesheet" href="manage.css?v=15">
     <script src="logos.js?v=5" defer></script>
     <script src="session.js?v=3" defer></script>
-    <script src="manage.js?v=14" defer></script>
+    <script src="manage.js?v=15" defer></script>
     <script src="members.js?v=15" defer></script>
 </head>
 <body>
@@ -21,6 +21,17 @@
         </div>
     </nav></header>
     <main>
+        <section id="link-help" class="card" hidden aria-labelledby="link-heading">
+            <h1 id="link-heading">เปิดลิงก์นี้ไม่ได้</h1>
+            <p id="link-detail"></p>
+            <p>ถ้ายืนยันอีเมลไปแล้ว ให้เข้าสู่ระบบด้วยอีเมลและรหัสผ่านที่สมัครไว้</p>
+            <a id="link-signin" href="./?view=login">เข้าสู่ระบบสมาชิก →</a>
+            <label for="link-email">อีเมลที่ใช้สมัคร</label>
+            <input id="link-email" type="email" autocomplete="email" autocapitalize="none" required>
+            <button type="button" id="link-resend">ส่งอีเมลยืนยันอีกครั้ง</button>
+            <button type="button" id="link-recover">ขอลิงก์ตั้งรหัสผ่านใหม่</button>
+            <p id="link-status" role="status"></p>
+        </section>
         <form id="login" class="card">
             <h1 id="login-title">เข้าสู่ระบบผู้ดูแล</h1>
             <div id="profile" hidden>
