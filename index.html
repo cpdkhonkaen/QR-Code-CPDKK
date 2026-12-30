@@ -43,6 +43,10 @@
             border-color: var(--theme-color-1);
             box-shadow: 0 2px 5px rgb(0 0 0 / 12%);
         }
+        body.locked { overflow:hidden; background:#320d05 }
+        body.locked > :not(#member-gate),body:not(.locked) #member-gate { display:none!important }
+        #member-gate { position:fixed; inset:0; display:grid; place-items:center; color:#ffe0bf; background:#320d05 }
+        #member-gate iframe { position:absolute; inset:0; border:0; width:100%; height:100%; background:#320d05 }
         #logo-admin { margin:auto; padding:0; border:0; border-radius:18px; width:min(1120px,96vw); max-width:100vw; background:#f3f8f6; }
         #logo-admin.compact { width:min(440px,94vw); background:white; }
         #logo-admin.compact iframe { height:min(620px,90dvh); }
@@ -162,7 +166,11 @@
     </style>
 </head>
 
-<body class="antialiased min-h-screen flex flex-col">
+<body class="locked antialiased min-h-screen flex flex-col">
+    <div id="member-gate">
+        <p role="status">กำลังเปิด CPDKK Smart Tools…</p>
+        <iframe title="เข้าสู่ระบบ CPDKK Smart Tools" hidden></iframe>
+    </div>
     <dialog id="logo-admin" aria-label="เข้าสู่ระบบและจัดการเว็บไซต์">
         <iframe title="เข้าสู่ระบบและจัดการเว็บไซต์"></iframe>
     </dialog>
@@ -179,7 +187,6 @@
 
                 </div>
                 <div class="qr-account flex items-center gap-1 text-sm">
-                    <button id="member-login" onclick="handleAuth()" class="px-3 py-1.5 font-semibold text-emerald-700 whitespace-nowrap">เข้าสู่ระบบ</button>
                     <button id="admin-menu" hidden onclick="openLogoManager()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold whitespace-nowrap">Admin</button>
                     <button id="my-display" title="โปรไฟล์ของฉัน" class="text-emerald-800 font-bold"></button>
                     <button id="member-logout" class="px-3 py-1.5 text-red-600 whitespace-nowrap" hidden>ออกจากระบบ</button>
@@ -593,16 +600,15 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="vendor/qrcode.js"></script>
     <script src="vendor/jsQR.js"></script>
-    <script src="scanner.js?v=3"></script>
+    <script src="scanner.js?v=4"></script>
     <script src="qr-render.js?v=2"></script>
-    <script src="qr-export.js?v=5"></script>
+    <script src="qr-export.js?v=6"></script>
 
     <script>
         // [ข้อ 4] ใช้ตัวแปร global แต่ init หลัง defer scripts โหลดเสร็จ
         var Toast;
         var currentType = 'url';
         var uploadedLogo = null;
-        var currentUserRole = 'guest';
 
         // init ระบบทั้งหมด — scripts โหลด synchronous แล้ว จึงพร้อมใช้งานทันที
         function initApp() {
@@ -613,8 +619,7 @@
             }
             Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
             setQRSize(600);
-            checkAuthOnLoad();
-            loadPresetLogos();
+
         }
 
         // เรียก initApp เมื่อ DOM พร้อม (scripts โหลดแบบ synchronous แล้ว)
@@ -691,7 +696,7 @@
         let catalogRead = 0;
         if ('BroadcastChannel' in window) {
             const updates = new BroadcastChannel('qr-brand-logos');
-            updates.onmessage = () => loadPresetLogos();
+            updates.onmessage = () => { if (QrSession.account) loadPresetLogos(); };
         }
 
         async function loadPresetLogos() {
@@ -733,24 +738,12 @@
             status.appendChild(retry);
         }
 
-        function checkAuthOnLoad() {
-            applyGuestMode();
-            SmartTools.start();
-        }
-
-        function applyGuestMode() {
-            document.getElementById('member-login').hidden = false;
-            currentUserRole = 'guest';
-            document.getElementById('admin-menu').hidden = true;
-        }
-
-        function openLogoManager(signup = false) {
+        function openLogoManager() {
+            if (!QrSession.account?.admin) return;
             window.QRScanner?.stop();
             const dialog = document.getElementById('logo-admin');
             const frame = dialog.querySelector('iframe');
-            const unified = !QrSession.account?.admin;
-            dialog.classList.toggle('compact', unified);
-            frame.src = 'manage.html?v=23&panel=1' + (unified ? '&login=1' + (signup === true ? '&signup=1' : '') : '');
+            frame.src = 'manage.html?v=24&panel=1';
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);
@@ -772,17 +765,10 @@
                 SmartTools.open('short');
             }
             if (event.data === 'manager-panel') dialog.classList.remove('compact');
-            if (event.data?.type === 'member-session' && currentUserRole === 'guest') {
-                const account = event.data.account;
-                if (!account?.id || !account.token) return;
-                dialog.close();
-                QrSession.start(account);
-                return;
-            }
             if (event.data === 'close-logo-manager') dialog.close();
         });
 
-        function handleAuth() { openLogoManager(); }
+
 
         function switchTab(tab) { SmartTools.show(tab); }
 
@@ -833,12 +819,13 @@
             return p + crc.toString(16).toUpperCase().padStart(4, '0');
         }
     </script>
-    <script src="session.js?v=3"></script>
+    <script src="session.js?v=4"></script>
     <script src="workspace.js?v=2"></script>
     <script src="link-page.js?v=2"></script>
-    <script src="tools.js?v=4"></script>
-    <script src="dynamic.js?v=13"></script>
+    <script src="tools.js?v=5"></script>
+    <script src="dynamic.js?v=14"></script>
     <script src="pages.js?v=2"></script>
-    <script src="history.js?v=18"></script>
+    <script src="history.js?v=19"></script>
+    <script>SmartTools.start();</script>
 </body>
 </html>

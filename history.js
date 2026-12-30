@@ -116,7 +116,6 @@ const QrHistory = (() => {
         search.value = byId('my-title').value = result.textContent = status.textContent = '';
         byId('my-save').checked = true;
         byId('my-display').title = byId('my-display').textContent = account ? 'สวัสดี ' + account.display_name : '';
-        byId('member-login').hidden = !!account;
         byId('member-logout').hidden = byId('my-info').hidden = !account;
         SmartTools.setUser(account);
     }

@@ -82,6 +82,7 @@ window.QRScanner = (() => {
     }
 
     async function camera() {
+        if (!QrSession.account?.token) return;
         reset();
         if (!navigator.mediaDevices?.getUserMedia) {
             return message('เบราว์เซอร์นี้เปิดกล้องไม่ได้ ลองใช้ Chrome หรือ Safari ผ่าน HTTPS หรือเลือกภาพแทน',true);
@@ -133,6 +134,7 @@ window.QRScanner = (() => {
     }
 
     async function scanFile(blob) {
+        if (!QrSession.account?.token) return;
         if (!blob) return;
         reset();
         const id = generation;

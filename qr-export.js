@@ -32,6 +32,7 @@ const QRExport = (() => {
     const weight = blob => blob.size < 1e6 ? (blob.size/1000).toFixed(1)+' KB' : (blob.size/1e6).toFixed(2)+' MB';
 
     function update() {
+        if (!QrSession.account?.token) return;
         const id = ++version;
         clearTimeout(timer);
         prepared = null;
@@ -98,6 +99,7 @@ const QRExport = (() => {
     }
 
     function download(ext) {
+        if (!QrSession.account?.token) return;
         const job = prepared;
         if (!job || job.data !== getQRData() || job.source !== uploadedLogo ||
             JSON.stringify(job.config) !== JSON.stringify(options())) {

@@ -71,7 +71,6 @@ const DynamicQR = (() => {
         el('manage-account').hidden = !user?.admin;
         el('dynamic-form').replaceChildren();
         if (!user) {
-            applyGuestMode();
             note.textContent = '';
         }
     }

@@ -58,11 +58,10 @@ const QrSession = (() => {
             timer = setTimeout(restore,Math.min(60000,2000 * 2 ** Math.min(retries++,5)));
         }
     }
-    async function logout() {
+    function logout() {
         const token = current?.token;
+        if (token) request('/auth/v1/logout?scope=local',{method:'POST',token,keepalive:true}).catch(()=>{});
         start(null);
-        if (token) await request('/auth/v1/logout?scope=local',{method:'POST',token}).catch(()=>{});
-        location.reload();
     }
     return {profile,start,restore,logout,get account(){return current;}};
 })();

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="410" viewBox="0 0 860 410" fill="none">
+  <defs>
+    <linearGradient id="silk" x1="0" y1="0" x2=".2" y2=".8">
+      <stop stop-color="#ff6c00" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#fd4900" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ff932c" stop-opacity=".88"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#ff6611"/><stop offset=".24" stop-color="#fff7be"/>
+      <stop offset=".48" stop-color="white"/><stop offset=".72" stop-color="#ffc553"/><stop offset="1" stop-color="#ff5e00"/>
+    </linearGradient>
+    <radialGradient id="star">
+      <stop stop-color="white"/><stop offset=".09" stop-color="#fffec3"/>
+      <stop offset=".32" stop-color="#ffb11a" stop-opacity=".88"/><stop offset="1" stop-color="#ff5600" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="haze" x="-50%" y="-60%" width="200%" height="240%"><feGaussianBlur stdDeviation="19"/></filter>
+    <filter id="light" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+    <path id="wave" d="M-22 369C158 68 472 180 804 -23"/>
+    <path id="ray" d="M-30 192C118 67 342 80 635 -26"/>
+    <path id="arc" d="M-34 389C94 155 288 103 482 -30"/>
+    <g id="lines"><use href="#wave"/><use href="#ray"/><use href="#arc"/></g>
+  </defs>
+  <path fill="url(#silk)" d="M-22 369C158 68 472 180 804 -23H-22Z"/>
+  <path fill="url(#silk)" opacity=".65" d="M-34 389C94 155 288 103 482 -30H-34Z"/>
+  <use href="#lines" stroke="#ff5100" stroke-width="40" filter="url(#haze)"/>
+  <use href="#lines" stroke="#ff9100" stroke-width="7" filter="url(#light)"/>
+  <use href="#lines" stroke="url(#edge)" stroke-width="2"/>
+  <ellipse cx="302" cy="70" rx="125" ry="45" transform="rotate(-15 302 70)" fill="url(#star)"/>
+  <ellipse cx="302" cy="70" rx="105" ry="2" transform="rotate(-14 302 70)" fill="white"/>
+  <ellipse cx="67" cy="137" rx="101" ry="41" transform="rotate(-33 67 137)" fill="url(#star)"/>
+  <g fill="#ffae58"><circle cx="135" cy="351" r="1.8"/><circle cx="423" cy="202" r="1.5"/><circle cx="320" cy="329" r="1"/><circle cx="654" cy="112" r="1.4"/></g>
+</svg>

@@ -1,0 +1,59 @@
+.office-brand,.office-motto,.login-symbol { display:none }
+body.compact {
+    --green:#a2390c;
+    background:radial-gradient(ellipse at 49% 55%,#a03908 0,#671b04 34%,transparent 68%),
+        linear-gradient(145deg,#571400,#210806 35%,#490e02 68%,#250605);
+    color:#462414;
+    min-height:100vh;
+    min-height:100dvh;
+}
+.compact header { display:none }
+.compact::before,.compact::after {
+    content:""; position:fixed; pointer-events:none; width:min(58vw,105vh); aspect-ratio:86/41;
+    background:url(login-light.svg) left top / contain no-repeat; top:0; left:0;
+}
+.compact::after { inset:auto 0 0 auto; transform:rotate(180deg) }
+body.compact main {
+    position:relative; z-index:1; width:100%; padding:32px 16px; min-height:100vh; min-height:100dvh; background:transparent;
+    display:flex; flex-direction:column; justify-content:center; align-items:center; gap:clamp(18px,4vh,40px);
+}
+body.compact #login {
+    margin:0; width:min(100%,456px); padding:clamp(20px,3.4vh,32px) clamp(18px,4vw,30px) 16px;
+    background:radial-gradient(ellipse at center,#fffdf8 0%,#fff2e4 55%,#f5d4b8 100%);
+    border:2px solid #fff9ec; border-radius:32px;
+    box-shadow:0 0 0 5px #fe800e47,0 0 32px #ff680976,0 18px 50px #21070166,inset 0 0 12px #fff9ec;
+}
+.compact .office-brand { display:block; text-align:center; margin-bottom:18px }
+.office-brand img { display:block; width:clamp(75px,12vh,116px); height:auto; margin:0 auto 12px; filter:drop-shadow(0 3px 5px #62260626) }
+.office-brand div { color:#8b2a07; font:800 clamp(21px,7vw,36px)/1.16 Arial,sans-serif; letter-spacing:-.045em }
+.office-brand div span { color:#e75b00 }
+.office-brand p { font-size:clamp(15px,4.5vw,20px); margin:5px 0 0; color:#604a3b }
+.compact .office-motto { display:block; text-align:center; margin:0; color:#ffd178; font-weight:700; font-size:clamp(15px,1.8vw,28px); text-shadow:0 2px 6px #361004 }
+.office-motto span { display:inline-block; color:#ffebc5 }
+.compact:not(.registering) #login-title { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+.compact #login label { margin:10px 0 4px }
+.compact #login input:not([type=checkbox]) { min-height:48px; border-color:#dfb592; background:#fffdf9e6; font-size:16px; border-radius:13px; color:#32170c }
+.compact .identity-field { position:relative }
+.compact .login-symbol { display:block; position:absolute; width:21px; top:50%; left:15px; transform:translateY(-50%); fill:none; stroke:#91603f; stroke-width:2; stroke-linecap:round; pointer-events:none }
+.compact #email,.compact #password { padding-left:47px }
+.compact #login #remember-label { display:flex; gap:8px; align-items:center; margin:14px 0; font-weight:500 }
+.compact #remember { accent-color:#b54309; width:17px; height:17px; margin:0 }
+.compact #login-submit {
+    display:block; width:100%; margin-top:0; min-height:54px; font-size:20px; font-weight:700; color:white;
+    background:linear-gradient(20deg,#a12a00,#df4700 55%,#ff9900); border:1px solid #fff4d7; border-radius:15px;
+    box-shadow:0 6px 14px #be4a002e,inset 0 2px 2px #ffd79a70; text-shadow:0 1px 3px #842000;
+}
+.compact #login-submit:hover { filter:brightness(1.07) }
+.compact #login .bar { margin:9px 0 0 }
+.compact #login .bar button { color:#882e0a; background:transparent; border:0; padding:4px }
+.compact #login .bar button:hover { text-decoration:underline }
+.compact #advice { text-align:center; font-size:13px; color:#6d4a35; margin:2px 0 4px }
+.compact :focus-visible { outline-color:#c64b06 }
+.compact.registering .office-brand img { width:60px }
+.compact.registering #login-title { font-size:20px; color:#822f0c }
+.compact.registering #login-submit { margin-top:18px }
+@media(max-width:650px) {
+    .compact::before,.compact::after { width:88vw }
+    body.compact main { padding:52px 16px }
+    .compact .office-motto { max-width:340px }
+}

@@ -2,7 +2,7 @@
 const SmartTools = (() => {
     const el = id => document.getElementById(id);
     const grid = el('tools-grid'), nav = el('nav-home').parentElement, tabs = el('qr-tabs');
-    const recent = el('tools-recent'), summary = el('tools-summary'), dialog = el('logo-admin');
+    const recent = el('tools-recent'), summary = el('tools-summary'), gate = el('member-gate').querySelector('iframe');
     const items = [
         ['create','สร้าง QR Code','สร้าง QR ทั่วไปหรือ Dynamic QR และดูประวัติของฉัน','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-3m-4-2v2m7-7h.01M6.5 6.5h.01m11 0h.01m-11 11h.01"/>'],
         ['scan','สแกน QR Code','เปิดกล้อง อัปโหลดรูป หรือวางภาพเพื่ออ่าน QR','<path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M3 12h18M8 8h3m2 8h3"/>'],
@@ -12,10 +12,8 @@ const SmartTools = (() => {
         ['mine','ประวัติของฉัน','ดู QR ที่บันทึกไว้ จัดโฟลเดอร์ ติดดาว และดาวน์โหลดซ้ำ','<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/>']
     ];
     const names = new Map(items.map(([id,title])=>[id,title]));
-    const needsLogin = id => !['home','create','scan'].includes(id);
     const icon = content => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+content+'</svg>';
     const arrow = icon('<path d="M4 12h16m-6-6 6 6-6 6"/>');
-    const lock = icon('<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>');
     let account, pending, ready=false, statsVersion=0;
     const url = new URL(location.href);
     const initial = url.searchParams.get('view');
@@ -31,7 +29,7 @@ const SmartTools = (() => {
             tab.type='button';
             tab.dataset.tool=id;
             tab.setAttribute('aria-controls','section-'+id);
-            tab.innerHTML=icon(art)+'<span>'+title+'</span>'+(needsLogin(id)?'<span class="qr-lock" aria-label="ต้องเข้าสู่ระบบ">'+lock+'</span>':'');
+            tab.innerHTML=icon(art)+'<span>'+title+'</span>';
             tabs.append(tab);
             if (id!=='create') continue;
         }
@@ -40,8 +38,7 @@ const SmartTools = (() => {
         card.dataset.tool=id;
         card.className='tool-card';
         const badge='<span class="tool-icon">'+icon(art)+'</span>';
-        const restricted=needsLogin(id)?'<span class="tool-lock">'+lock+'สมาชิก</span>':'';
-        card.innerHTML='<span class="tool-top">'+badge+restricted+'</span><strong>'+title+'</strong><span class="tool-desc">'+text+'</span><span class="tool-go">เข้าใช้งาน '+arrow+'</span>';
+        card.innerHTML='<span class="tool-top">'+badge+'</span><strong>'+title+'</strong><span class="tool-desc">'+text+'</span><span class="tool-go">เข้าใช้งาน '+arrow+'</span>';
         grid.append(card);
         const option=document.createElement('button');
         option.id='nav-'+id;
@@ -53,7 +50,19 @@ const SmartTools = (() => {
         const button=event.target.closest('button[data-tool]');
         if (button) open(button.dataset.tool);
     });
-    dialog.addEventListener('close',()=>{ if (!account) pending=null; });
+    function login() {
+        document.body.classList.add('locked');
+        document.title='เข้าสู่ระบบ · CPDKK Smart Tools';
+        if (!gate.hidden) return;
+        gate.src='manage.html?v=24&panel=1&login=1'+(initial==='signup' && !ready ? '&signup=1' : '');
+        gate.hidden=false;
+    }
+    window.addEventListener('message',event=>{
+        if (event.origin!==location.origin || event.source!==gate.contentWindow || gate.hidden ||
+            account || event.data?.type!=='member-session') return;
+        const member=event.data.account;
+        if (member?.id && member.token && member.refresh) QrSession.start(member);
+    });
     function lastUsed(id) {
         recent.hidden=true;
         if (!account) return;
@@ -68,7 +77,7 @@ const SmartTools = (() => {
         } catch {}
     }
     function show(id) {
-        if (needsLogin(id) && !account?.token) return;
+        if (!account?.token) return;
         const section=el('section-'+id);
         if (!section) return;
         if (id!=='scan') window.QRScanner?.reset();
@@ -90,10 +99,9 @@ const SmartTools = (() => {
     function open(id) {
         if (id!=='home' && !names.has(id)) return;
         pending=null;
-        if (needsLogin(id) && !account?.token) {
-            if (qrViews.includes(id)) show('create');
+        if (!account?.token) {
             pending=id;
-            if (ready && !dialog.open) handleAuth();
+            if (ready) login();
             return;
         }
         show(id);
@@ -103,21 +111,35 @@ const SmartTools = (() => {
         if (id==='mine') QrHistory.load();
     }
     function setUser(user) {
+        const previous=account;
         account=user;
         document.body.classList.toggle('tools-member',!!user);
         summary.hidden=true;
         statsVersion++;
         el('tools-numbers').replaceChildren();
         lastUsed();
-        if (!user) { show('home'); return; }
-        if (pending) open(pending);
-        else if (user.admin && el('section-home').classList.contains('active')) loadStats(user);
+        if (!user) {
+            window.QRScanner?.reset();
+            document.body.classList.add('locked');
+            if (previous) {
+                // Drop unsaved form data, dialogs and images before another member signs in.
+                location.reload();
+            } else if (ready) login();
+            return;
+        }
+        gate.hidden=true;
+        gate.removeAttribute('src');
+        document.body.classList.remove('locked');
+        if (!previous) {
+            loadPresetLogos();
+            QRExport.update();
+        }
+        open(pending || 'home');
     }
     async function start() {
         await QrSession.restore();
+        if (!account) login();
         ready=true;
-        if (pending) open(pending);
-        else if ((initial==='login' || initial==='signup') && !account && !dialog.open) openLogoManager(initial==='signup');
     }
     async function loadStats(user) {
         if (!user?.admin) return;

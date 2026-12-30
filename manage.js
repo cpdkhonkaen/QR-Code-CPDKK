@@ -18,7 +18,7 @@ if (embedded) {
     window.addEventListener('message', event => {
         if (event.source === parent && event.origin === location.origin && event.data === 'request-close') closePanel();
     });
-    el('close-panel').hidden = false;
+    el('close-panel').hidden = unified;
     el('close-panel').onclick = closePanel;
     document.querySelectorAll('a[href="./"]').forEach(link => {
         link.onclick = event => { event.preventDefault(); closePanel(); };
@@ -29,7 +29,7 @@ el('remember-label').hidden = !unified;
 if (unified) {
     el('login-title').textContent = 'เข้าสู่ระบบ';
     compact(true);
-    el('email').focus();
+    if (window.matchMedia('(pointer:fine)').matches) el('email').focus({preventScroll:true});
 }
 const copy = data => data.map(file => ({ ...file }));
 const changed = () => files.some((file, i) =>
@@ -202,6 +202,7 @@ document.addEventListener('visibilitychange', () => {
 function registration(enabled) {
     revealPassword(false);
     el('profile').hidden = !enabled;
+    document.body.classList.toggle('registering',enabled);
     el('identity-label').textContent = enabled ? 'อีเมล (ใช้กู้รหัสผ่าน)' : 'ชื่อ–นามสกุล หรืออีเมล';
     emailField.setCustomValidity('');
     if (enabled && !emailField.value.includes('@')) {
@@ -220,7 +221,8 @@ function registration(enabled) {
     el('password').minLength = enabled ? 8 : 0;
     el('password').placeholder = enabled ? 'อย่างน้อย 8 ตัวอักษร' : '';
     el('advice').textContent = enabled ? 'ชื่อ–นามสกุลและอีเมลต้องไม่ซ้ำกับบัญชีที่มีอยู่' : 'เข้าสู่ระบบด้วยชื่อ–นามสกุลปัจจุบันหรืออีเมลที่สมัครไว้';
-    el(enabled ? 'qr_name' : 'email').focus();
+    if (unified) window.scrollTo(0,0);
+    el(enabled ? 'qr_name' : 'email').focus({preventScroll:true});
 }
 el('signup').onclick = () => {
     if (!unified) return location.assign(memberLogin.replace('view=login','view=signup'));
