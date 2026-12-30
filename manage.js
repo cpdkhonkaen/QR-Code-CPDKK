@@ -150,7 +150,13 @@ if (embedded && !unified) {
     parent.postMessage('manage-ready', location.origin);
 }
 
-const redirect = '?redirect_to=' + encodeURIComponent(new URL('manage.html', location.href).href);
+// Both production hosts share the verified callback already allowed in Supabase.
+const production = ['cpdkk-smart-tools.pages.dev','cpdkhonkaen.github.io'].includes(location.hostname);
+const callback = production ? 'https://cpdkhonkaen.github.io/QR-Code-CPDKK/manage.html' : new URL('manage.html',location.href).href;
+const redirect = '?redirect_to=' + encodeURIComponent(callback);
+const memberLogin = production ? 'https://cpdkk-smart-tools.pages.dev/?view=login' : './?view=login';
+el('member-entry').hidden = embedded;
+el('member-entry').href = memberLogin;
 const emailField = el('email');
 function cleanEmail(value) {
     // Strip copy/paste formatting without rewriting the mailbox or its dots.
@@ -238,8 +244,8 @@ function handleEmailLink() {
             if (!accessToken) throw Error();
             if (fragment.get('type') === 'signup') {
                 await enroll(accessToken);
-                el('advice').textContent = 'ยืนยันอีเมลแล้ว กลับไปที่หน้าสร้าง QR เพื่อเข้าสู่ระบบได้เลย';
-                return notify('ยืนยันอีเมลแล้ว');
+                location.replace(memberLogin);
+                return;
             }
             if (fragment.get('type') !== 'recovery') throw Error();
             token = accessToken;
@@ -287,7 +293,8 @@ el('setup').onsubmit = event => {
             el('setup').reset();
         }
         await signOut();
-        notify('ตั้งรหัสผ่านแล้ว กรุณาเข้าสู่ระบบที่หน้าสร้าง QR');
+        if (!embedded) location.replace(memberLogin);
+        else notify('ตั้งรหัสผ่านแล้ว กรุณาเข้าสู่ระบบอีกครั้ง');
     });
 };
 
@@ -302,13 +309,21 @@ el('login').onsubmit = event => {
         let session;
         try {
             session = await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
-        } catch { fail('เข้าสู่ระบบไม่ได้ ตรวจอีเมล รหัสผ่าน และการยืนยันอีเมล'); }
+        } catch (error) {
+            if (error.code==='email_not_confirmed') fail('กรุณากดลิงก์ยืนยันในอีเมลก่อนเข้าสู่ระบบ ตรวจโฟลเดอร์สแปมด้วย');
+            if (error.status===429) fail('ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง');
+            if (error.code==='invalid_credentials') fail('อีเมลหรือรหัสผ่านไม่ถูกต้อง หากจำรหัสไม่ได้ให้กด “ลืมรหัสผ่าน”');
+            if (error.code==='user_banned') fail('บัญชีถูกระงับ กรุณาติดต่อผู้ดูแล');
+            fail('ติดต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');
+        }
         const access = session.access_token;
         if (!unified) {
             await authorize(access);
             return showManager();
         }
-        const account = await QrSession.profile(access);
+        let account;
+        try { account = await QrSession.profile(access); }
+        catch { fail('ยืนยันรหัสผ่านแล้ว แต่โหลดข้อมูลสมาชิกไม่ได้ กรุณาลองอีกครั้งหรือติดต่อผู้ดูแล'); }
         if (!account) {
             el('advice').textContent = 'บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแล';
             return notify('');

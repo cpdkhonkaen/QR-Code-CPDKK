@@ -22,6 +22,10 @@ const LogoLibrary = (() => {
         if (!response.ok) {
             const error = new Error('Supabase ' + response.status);
             error.status = response.status;
+            if (path.startsWith('/auth/v1/')) {
+                const details = await response.json().catch(()=>null);
+                error.code = details?.error_code || details?.code;
+            }
             throw error;
         }
         if (binary) return response.blob();

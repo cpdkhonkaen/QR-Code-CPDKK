@@ -3,7 +3,13 @@ const DynamicQR = (() => {
     const el = id => document.getElementById(id);
     const input = el('data-url'), note = el('dynamic-note');
     const base = '/rest/v1/qr_dynamic';
-    const endpoint = new URL('go.html', location.href);
+    const endpoint = new URL(location.hostname==='cpdkk-smart-tools.pages.dev'?'go':'go.html', location.href);
+    const publicRoutes=['https://cpdkhonkaen.github.io/QR-Code-CPDKK/go.html','https://cpdkk-smart-tools.pages.dev/go','https://cpdkk-smart-tools.pages.dev/go.html'];
+    function historyKey(value) {
+        if (!value) return value;
+        const [base,id]=value.split('#');
+        return publicRoutes.includes(base) && id && value===base+'#'+id ? endpoint.href+'#'+id : value;
+    }
     const shortBase = new URL('https://cpdkk.pages.dev/');
     const legacyBase = new URL('s/',location.href);
     const shortList = el('short-list'), formShort = el('short-form'), feedback = el('short-status');
@@ -17,6 +23,7 @@ const DynamicQR = (() => {
         if (!Workspace.safe(value) || url.href.length > 8192 ||
             ['bit.ly','tinyurl.com','t.co','is.gd','shorturl.at','cutt.ly'].includes(url.hostname) ||
             url.hostname === shortBase.hostname ||
+            publicRoutes.includes(url.origin+url.pathname) ||
             (url.origin === endpoint.origin && [endpoint.pathname,legacyBase.pathname,legacyBase.pathname.slice(0,-1),legacyBase.pathname+'index.html'].includes(url.pathname))) throw Error();
         return url.href;
     }
@@ -367,5 +374,5 @@ const DynamicQR = (() => {
         } finally { submit.disabled = false; }
     };
     el('dynamic-new').onclick = () => edit();
-    return {reset,load,records,middle,stateOf,edit,show,write};
+    return {reset,load,records,middle,stateOf,edit,show,write,historyKey};
 })();

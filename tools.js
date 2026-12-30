@@ -19,8 +19,8 @@ const SmartTools = (() => {
     let account, pending, ready=false, statsVersion=0;
     const url = new URL(location.href);
     const initial = url.searchParams.get('view');
-    if (names.has(initial)) {
-        pending=initial;
+    if (names.has(initial) || initial==='login') {
+        if (names.has(initial)) pending=initial;
         url.searchParams.delete('view');
         history.replaceState(null,'',url);
     }
@@ -117,6 +117,7 @@ const SmartTools = (() => {
         await QrSession.restore();
         ready=true;
         if (pending) open(pending);
+        else if (initial==='login' && !account && !dialog.open) handleAuth();
     }
     async function loadStats(user) {
         if (!user?.admin) return;

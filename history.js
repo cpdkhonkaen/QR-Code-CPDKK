@@ -18,7 +18,7 @@ const QrHistory = (() => {
         const groups=new Map(links.map(link=>[DynamicQR.middle(link),{link,files:[]}]));
         const rows=[...groups.values()];
         for (const image of images) {
-            const group=groups.get(image.destination_url);
+            const group=groups.get(DynamicQR.historyKey(image.destination_url));
             if (group) group.files.push(image);
             else rows.push({files:[image]});
         }

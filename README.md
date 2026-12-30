@@ -1,6 +1,8 @@
 # CPDKK Smart Tools
 
-[เปิด CPDKK Smart Tools](https://cpdkhonkaen.github.io/QR-Code-CPDKK/)
+[เปิด CPDKK Smart Tools](https://cpdkk-smart-tools.pages.dev/) · [เว็บเดิม](https://cpdkhonkaen.github.io/QR-Code-CPDKK/)
+
+เว็บหลักใช้ Cloudflare Pages แบบ Direct Upload โปรเจกต์ `cpdkk-smart-tools` ต้องเผยแพร่ไฟล์เว็บใหม่แยกจากการ push ขึ้น GitHub คง GitHub Pages ไว้สำหรับ QR เดิมและลิงก์ยืนยันอีเมลของ Supabase ที่ `manage.html` ทั้งสองเว็บใช้ฐานข้อมูลเดียวกัน แต่ต้องเข้าสู่ระบบแยกตามโดเมน
 
 เลือกเครื่องมือจากหน้าแรก หรือเปิดโดยตรงด้วย `?view=create`, `?view=scan`, `?view=short`, `?view=pages`, `?view=dynamic` และ `?view=mine` สมาชิกจะเห็นเครื่องมือที่ใช้ล่าสุดบนอุปกรณ์ เฉพาะแอดมินเท่านั้นที่เห็นสถิติรวมบนหน้าแรก
 

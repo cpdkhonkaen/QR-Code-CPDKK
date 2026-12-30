@@ -7,9 +7,9 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | CPDKK Smart Tools</title>
     <link rel="stylesheet" href="manage.css?v=13">
-    <script src="logos.js?v=2" defer></script>
+    <script src="logos.js?v=5" defer></script>
     <script src="session.js?v=3" defer></script>
-    <script src="manage.js?v=12" defer></script>
+    <script src="manage.js?v=13" defer></script>
     <script src="members.js?v=15" defer></script>
 </head>
 <body>
@@ -39,7 +39,8 @@
             <button id="login-submit" class="primary" type="submit">เข้าสู่ระบบ</button>
             <div class="bar"><button type="button" id="signup">สมัครสมาชิก</button><button type="button" id="recover">ลืมรหัสผ่าน</button></div>
             <p id="advice" role="status">ยืนยันอีเมลแล้วเข้าใช้งานได้ทันที</p>
-            <a href="./">← กลับไปสร้าง QR Code</a>
+            <a id="member-entry" href="./?view=login" hidden>เข้าสู่ระบบสมาชิก CPDKK Smart Tools →</a>
+            <a href="./">← กลับหน้าแรก</a>
         </form>
         <form id="setup" class="card" hidden>
             <div class="eyebrow">ยืนยันอีเมลแล้ว</div>
