@@ -749,7 +749,7 @@
             const frame = dialog.querySelector('iframe');
             const unified = !QrSession.account?.admin;
             dialog.classList.toggle('compact', unified);
-            frame.src = 'manage.html?v=22&panel=1' + (unified ? '&login=1' + (signup === true ? '&signup=1' : '') : '');
+            frame.src = 'manage.html?v=23&panel=1' + (unified ? '&login=1' + (signup === true ? '&signup=1' : '') : '');
             dialog.oncancel = event => {
                 event.preventDefault();
                 frame.contentWindow.postMessage('request-close', location.origin);

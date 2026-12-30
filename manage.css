@@ -12,6 +12,11 @@
 .member-row .inactive { background:#f1f2f5; color:#596271 }
 .member-row .actions-row { display:flex; gap:6px; flex-wrap:wrap }
 #member-editor { text-align:left }
+#member-password { text-align:left; overflow-wrap:anywhere }
+#member-password h2 { margin:0 0 10px }
+#member-password button { width:100%; margin-top:10px }
+#mp-status { color:#ac2337; margin:8px 0 0 }
+#mp-target { white-space:pre-line }
 #member-editor select { width:100% }
 #member-editor .bar { margin-top:20px }
 @media(max-width:600px){

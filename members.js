@@ -312,6 +312,63 @@ const Members = (() => {
         el('trash-confirm').onclick = null;
     };
 
+    const pw = el('member-password'), pwForm = el('mp-form');
+    let target, saving = false;
+    function openPassword(row) {
+        if (saving || !row.active || row.deleted_at || row.id === managerId || !row.email) return;
+        target = {member:row.id,email:row.email};
+        el('mp-target').textContent = row.display_name + '\n' + row.email;
+        el('mp-status').textContent = '';
+        el('mp-hint').hidden = el('mp-send').hidden = el('mp-change').hidden = false;
+        pwForm.hidden = true;
+        pwForm.reset();
+        pw.showModal();
+    }
+    pw.oncancel = event => { if (saving) event.preventDefault(); };
+    pw.onclose = () => {
+        pwForm.reset();
+        target = null;
+        el('mp-target').textContent = el('mp-status').textContent = '';
+    };
+    el('mp-close').onclick = () => pw.close();
+    el('mp-change').onclick = () => {
+        el('mp-hint').hidden = el('mp-send').hidden = el('mp-change').hidden = true;
+        pwForm.hidden = false;
+        el('mp-new').focus();
+    };
+    el('mp-send').onclick = () => updatePassword('send');
+    pwForm.onsubmit = event => { event.preventDefault(); updatePassword('reset'); };
+    async function updatePassword(action) {
+        if (saving || !target || !token) return;
+        const status = el('mp-status'), reset = action === 'reset';
+        const body = {...target,action};
+        if (reset) {
+            body.password = el('mp-new').value;
+            if (body.password.trim().length < 8) return status.textContent = 'กรุณาใช้รหัสผ่านอย่างน้อย 8 ตัวอักษร';
+            if (body.password !== el('mp-again').value) return status.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+        }
+        if (!confirm((reset ? 'ยืนยันการเปลี่ยนรหัสผ่านของ ' : 'ยืนยันการส่งลิงก์รีเซ็ตไปที่ ') + target.email + '?')) return;
+        saving = true;
+        pwForm.reset();
+        for (const item of pw.querySelectorAll('button,input')) item.disabled = true;
+        status.textContent = 'กำลังดำเนินการ…';
+        try {
+            const result = await request('/functions/v1/qr-member-password',{method:'POST',token,body});
+            if (!result?.ok) throw new Error();
+            pw.close();
+            notify(reset ? 'เปลี่ยนรหัสผ่านสมาชิกแล้ว' : 'ส่งคำขอรีเซ็ตแล้ว ให้สมาชิกตรวจอีเมลและจดหมายขยะ');
+        } catch (error) {
+            status.textContent = ({
+                401:'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',403:'เฉพาะผู้ดูแลสำนักงานเท่านั้น',
+                409:'ข้อมูลบัญชีไม่ตรงหรือบัญชีนี้ไม่รองรับ กรุณาโหลดรายชื่อใหม่',
+                422:'รหัสผ่านไม่ผ่านเงื่อนไข กรุณาลองรหัสใหม่',429:'ทำรายการบ่อยเกินไป กรุณารอสักครู่'
+            })[error.status] || 'ไม่สามารถยืนยันผลได้ กรุณาตรวจสอบก่อนลองใหม่';
+        } finally {
+            delete body.password;
+            for (const item of pw.querySelectorAll('button,input')) item.disabled = false;
+            saving = false;
+        }
+    }
     function draw() {
         list.replaceChildren();
         const deleted = filter.value === 'trash';
@@ -335,6 +392,12 @@ const Members = (() => {
                 button.textContent = label;
                 button.onclick = () => show(label, row);
                 item.lastChild.append(button);
+                if (label === 'แก้ชื่อ' && row.id !== managerId && row.email && row.active) {
+                    const password = document.createElement('button');
+                    password.textContent = 'จัดการรหัสผ่าน';
+                    password.onclick = () => openPassword(row);
+                    item.lastChild.append(password);
+                }
             }
             const action = document.createElement('button');
             action.textContent = deleted ? 'กู้คืน' : 'ลบ';
@@ -375,6 +438,7 @@ const Members = (() => {
             search.value = filter.value = input.value = '';
             dialog.close();
             trash.close();
+            pw.close();
             el('member-heading').textContent = el('member-help').textContent = '';
             el('member-ok').onclick = null;
             draw();

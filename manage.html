@@ -7,11 +7,11 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob: https://blrvpiyzdcghrkccrjqm.supabase.co; connect-src https://blrvpiyzdcghrkccrjqm.supabase.co; base-uri 'none'; form-action 'none'">
     <title>จัดการระบบ | CPDKK Smart Tools</title>
     <link rel="icon" href="icon-64.png" type="image/png">
-    <link rel="stylesheet" href="manage.css?v=15">
+    <link rel="stylesheet" href="manage.css?v=16">
     <script src="logos.js?v=6" defer></script>
     <script src="session.js?v=3" defer></script>
     <script src="manage.js?v=17" defer></script>
-    <script src="members.js?v=15" defer></script>
+    <script src="members.js?v=16" defer></script>
 </head>
 <body>
     <header><nav>
@@ -246,6 +246,23 @@
         <strong id="trash-name"></strong>
         <p id="trash-info"></p>
         <div class="bar"><button id="trash-cancel" autofocus>ยกเลิก</button><button id="trash-confirm"></button></div>
+    </dialog>
+    <dialog id="member-password" aria-labelledby="mp-heading">
+        <h2 id="mp-heading">จัดการรหัสผ่าน</h2>
+        <strong id="mp-target"></strong>
+        <p id="mp-hint">ให้สมาชิกตั้งรหัสเองผ่านอีเมล หรือกำหนดรหัสใหม่ให้สมาชิก</p>
+        <button type="button" class="primary" id="mp-send">ส่งลิงก์รีเซ็ตทางอีเมล</button>
+        <button type="button" id="mp-change">ตั้งรหัสผ่านใหม่</button>
+        <form id="mp-form" hidden>
+            <p>รหัสเดิมจะใช้เข้าสู่ระบบไม่ได้ การเปลี่ยนนี้มีผลกับทุกแอปที่ใช้บัญชีเดียวกัน</p>
+            <label for="mp-new">รหัสผ่านใหม่ (8–128 ตัวอักษร)</label>
+            <input id="mp-new" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+            <label for="mp-again">ยืนยันรหัสผ่านใหม่</label>
+            <input id="mp-again" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+            <button class="primary" type="submit" id="mp-save">บันทึกรหัสผ่านใหม่</button>
+        </form>
+        <p id="mp-status" role="status"></p>
+        <button type="button" id="mp-close">ยกเลิก</button>
     </dialog>
     <dialog id="member-editor">
         <h2 id="member-heading"></h2>
