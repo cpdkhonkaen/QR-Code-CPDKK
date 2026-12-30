@@ -37,8 +37,48 @@ const SmartPages = (() => {
             try { await navigator.clipboard.writeText(link); Toast.fire({icon:'success',title:'คัดลอกแล้ว'}); }
             catch { window.prompt('คัดลอกลิงก์นี้',link); }
         }),btn('แก้ไข',()=>edit(row)),btn('สร้าง QR',()=>DynamicQR.show(row),'lp-primary'));
+        if (user.admin || row.member_id===user.id) {
+            const remove=btn('ลบ',()=>removePage(row,remove),'lp-error');
+            remove.setAttribute('aria-label','ลบหน้า '+row.title);
+            actions.append(remove);
+        }
         box.append(title,actions);
         return box;
+    }
+    async function removePage(row,button) {
+        const account=user;
+        const current=version;
+        if (!account?.token) return;
+        const answer=await Swal.fire({
+            titleText:'ลบหน้า “'+row.title+'” หรือไม่?',
+            text:'การลบมีผลถาวร ลิงก์และ QR ของหน้านี้จะเปิดไม่ได้',
+            icon:'warning',
+            showCancelButton:true,
+            confirmButtonText:'ลบหน้า',
+            cancelButtonText:'ยกเลิก',
+            focusCancel:true
+        });
+        if (!answer.isConfirmed || account!==user || current!==version) return;
+        button.disabled=true;
+        try {
+            const deleted=await LogoLibrary.request('/rest/v1/rpc/qr_delete_page',{
+                method:'POST',token:account.token,body:{link:row.id}
+            });
+            if (account!==user || current!==version) return;
+            if (deleted==='starred') {
+                await Swal.fire('หน้านี้มี QR ที่ติดดาว','นำดาวออกจาก QR ก่อนลบหน้า','warning');
+                return;
+            }
+            if (deleted!==true) throw Error();
+            await list();
+            if (account===user) Toast.fire({icon:'success',title:'ลบหน้าแล้ว'});
+        } catch {
+            if (account===user && current===version) {
+                await Swal.fire('ลบหน้าไม่ได้','กรุณาโหลดรายการแล้วลองใหม่','error');
+            }
+        } finally {
+            button.disabled=false;
+        }
     }
     async function list(saved) {
         if (!user?.token) return;
