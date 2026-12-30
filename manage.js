@@ -203,15 +203,19 @@ function registration(enabled) {
     el('recover').hidden = enabled;
     el('signup').textContent = enabled ? 'กลับไปเข้าสู่ระบบ' : 'สมัครสมาชิก';
     el('login-title').textContent = enabled ? 'สมัครสมาชิก' : unified ? 'เข้าสู่ระบบ' : 'เข้าสู่ระบบผู้ดูแล';
-    el('login-submit').textContent = enabled ? 'สมัครและรับอีเมลยืนยัน' : 'เข้าสู่ระบบ';
+    el('login-submit').textContent = enabled ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
     el('password').value = '';
     el('password').autocomplete = enabled ? 'new-password' : 'current-password';
     el('password').minLength = enabled ? 8 : 0;
     el('password').placeholder = enabled ? 'อย่างน้อย 8 ตัวอักษร' : '';
-    el('advice').textContent = enabled ? 'กรอกข้อมูลให้ครบ ผู้ดูแลจะใช้ข้อมูลนี้ระบุเจ้าของ QR' : 'ยืนยันอีเมลแล้วเข้าใช้งานได้ทันที';
+    el('advice').textContent = enabled ? 'กรุณาตรวจอีเมลให้ถูกต้อง เพื่อใช้กู้รหัสผ่านภายหลัง' : 'ใช้อีเมลและรหัสผ่านที่สมัครไว้';
     el(enabled ? 'qr_name' : 'email').focus();
 }
-el('signup').onclick = () => registration(el('profile').hidden);
+el('signup').onclick = () => {
+    if (!unified) return location.assign(memberLogin.replace('view=login','view=signup'));
+    registration(el('profile').hidden);
+};
+if (unified && new URLSearchParams(location.search).has('signup')) registration(true);
 el('recover').onclick = () => sendEmail('recover');
 function sendEmail(action) {
     prepareEmail();
@@ -227,17 +231,25 @@ function sendEmail(action) {
         data[field.id] = field.value.trim();
     }
     if (signup && password.length < 8) return notify('กรอกรหัสผ่านอย่างน้อย 8 ตัวอักษรเพื่อสมัคร',true);
-    if (!confirm((signup ? 'สมัครสมาชิกด้วย ' : 'ส่งลิงก์ตั้งรหัสผ่านไปที่ ') + email + '?')) return;
+    if (!signup && !confirm('ส่งลิงก์ตั้งรหัสผ่านไปที่ ' + email + '?')) return;
     run(async () => {
+        let result;
         try {
-            await request('/auth/v1/' + action + redirect, {method:'POST', body:signup ? {email,password,data} : {email}});
-            el('password').value = '';
-            if (signup) registration(false);
-            el('advice').textContent = signup ? 'เปิดลิงก์ยืนยันในอีเมล แล้วเข้าสู่ระบบได้ทันที' : 'ตรวจกล่องจดหมายเพื่อเปิดลิงก์ตั้งรหัสผ่าน';
-            notify('');
-        } catch {
+            result = await request('/auth/v1/' + action + redirect, {method:'POST', body:signup ? {email,password,data} : {email}});
+        } catch (error) {
+            if (error.status===429) fail('ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองอีกครั้ง');
+            if (signup && ['user_already_exists','email_exists'].includes(error.code))
+                fail('อีเมลนี้สมัครแล้ว กรุณาเข้าสู่ระบบหรือกดลืมรหัสผ่าน');
+            if (signup) fail('สมัครไม่สำเร็จ กรุณาตรวจอีเมลและรหัสผ่านแล้วลองอีกครั้ง');
             fail('ส่งอีเมลไม่ได้ กรุณาตรวจอีเมล หรือติดต่อผู้ดูแลเพื่อตรวจ SMTP');
         }
+        el('password').value = '';
+        if (signup) {
+            registration(false);
+            if (result?.access_token) return completeSignIn(result);
+        }
+        el('advice').textContent = signup ? 'เปิดลิงก์ยืนยันในอีเมล แล้วเข้าสู่ระบบได้ทันที' : 'ตรวจกล่องจดหมายเพื่อเปิดลิงก์ตั้งรหัสผ่าน';
+        notify('');
     });
 }
 const enroll = access => request('/rest/v1/rpc/qr_enroll',{method:'POST',token:access,body:{}});
@@ -366,23 +378,26 @@ el('login').onsubmit = event => {
             if (error.code==='user_banned') fail('บัญชีถูกระงับ กรุณาติดต่อผู้ดูแล');
             fail('ติดต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');
         }
-        const access = session.access_token;
-        if (!unified) {
-            await authorize(access);
-            return showManager();
-        }
-        let account;
-        try { account = await QrSession.profile(access); }
-        catch { fail('ยืนยันรหัสผ่านแล้ว แต่โหลดข้อมูลสมาชิกไม่ได้ กรุณาลองอีกครั้งหรือติดต่อผู้ดูแล'); }
-        if (!account) {
-            el('advice').textContent = 'บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแล';
-            return notify('');
-        }
-        account.remember = el('remember').checked;
-        account.refresh = session.refresh_token;
-        parent.postMessage({type:'member-session',account},location.origin);
+        return completeSignIn(session);
     });
 };
+async function completeSignIn(session) {
+    const access = session.access_token;
+    if (!unified) {
+        await authorize(access);
+        return showManager();
+    }
+    let account;
+    try { account = await QrSession.profile(access); }
+    catch { fail('ยืนยันรหัสผ่านแล้ว แต่โหลดข้อมูลสมาชิกไม่ได้ กรุณาลองอีกครั้งหรือติดต่อผู้ดูแล'); }
+    if (!account) {
+        el('advice').textContent = 'บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแล';
+        return notify('');
+    }
+    account.remember = el('remember').checked;
+    account.refresh = session.refresh_token;
+    parent.postMessage({type:'member-session',account},location.origin);
+}
 handleEmailLink();
 
 const canDiscard = () => !changed() || confirm('ทิ้งชื่อและลำดับที่ยังไม่ได้บันทึกหรือไม่?');
