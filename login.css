@@ -57,3 +57,11 @@ body.compact #login {
     body.compact main { padding:52px 16px }
     .compact .office-motto { max-width:340px }
 }
+
+@media(max-height:760px) and (min-width:651px) {
+    body.compact main { padding:18px 16px; gap:24px }
+    .compact .office-brand { margin-bottom:10px }
+    .compact .office-brand img { width:76px; margin-bottom:8px }
+    .compact .office-brand div { font-size:32px }
+    .compact #login label { margin-top:7px }
+}

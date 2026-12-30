@@ -54,7 +54,7 @@ const SmartTools = (() => {
         document.body.classList.add('locked');
         document.title='เข้าสู่ระบบ · CPDKK Smart Tools';
         if (!gate.hidden) return;
-        gate.src='manage.html?v=24&panel=1&login=1'+(initial==='signup' && !ready ? '&signup=1' : '');
+        gate.src='manage.html?v=25&panel=1&login=1'+(initial==='signup' && !ready ? '&signup=1' : '');
         gate.hidden=false;
     }
     window.addEventListener('message',event=>{
