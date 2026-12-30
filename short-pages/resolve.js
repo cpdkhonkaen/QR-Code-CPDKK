@@ -3,7 +3,7 @@
     const state = document.getElementById('state');
     const slug = location.pathname.slice(1).replace(/\/$/, '').toLowerCase();
     if (!slug) {
-        state.textContent = 'บริการย่อลิงก์สำหรับสมาชิก QR Code CPDKK';
+        state.textContent = 'บริการย่อลิงก์สำหรับสมาชิก CPDKK Smart Tools';
         return;
     }
     if (!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(slug)) {

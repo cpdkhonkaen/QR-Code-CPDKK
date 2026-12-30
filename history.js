@@ -117,18 +117,8 @@ const QrHistory = (() => {
         byId('my-save').checked = true;
         byId('my-display').title = byId('my-display').textContent = account ? 'สวัสดี ' + account.display_name : '';
         byId('member-login').hidden = !!account;
-        byId('nav-mine').style.display = account ? 'block' : 'none';
-        const shortTab = byId('nav-short');
-        shortTab.hidden = !account?.token;
-        shortTab.style.display = account?.token ? 'flex' : 'none';
         byId('member-logout').hidden = byId('my-info').hidden = !account;
-        const url = new URL(location.href);
-        const view=url.searchParams.get('view');
-        if (account?.token && ['short','pages'].includes(view)) {
-            url.searchParams.delete('view');
-            window.history.replaceState(null,'',url);
-            byId('nav-'+view).click();
-        } else switchTab('create');
+        SmartTools.setUser(account);
     }
 
     byId('member-logout').onclick = QrSession.logout;
@@ -413,7 +403,6 @@ const QrHistory = (() => {
         starFilter.setAttribute('aria-pressed',String(onlyStarred));
         draw();
     };
-    byId('nav-mine').onclick=()=>{switchTab('mine');load();};
     byId('my-refresh').onclick=()=>load();
     more.onclick=()=>draw(true);
     search.oninput=()=>{

@@ -61,7 +61,7 @@ const LinkPage = (() => {
             button.append(node('b','',String(i+1).padStart(2,'0')),name,node('span','lp-arrow','↗'));
             card.append(button);
         });
-        card.append(node('footer','','ตรวจสอบชื่อเว็บไซต์ก่อนเปิดลิงก์ · QR Code CPDKK'));
+        card.append(node('footer','','ตรวจสอบชื่อเว็บไซต์ก่อนเปิดลิงก์ · CPDKK Smart Tools'));
         return card;
     }
     return {is,valid,limit,encode,decode,render};

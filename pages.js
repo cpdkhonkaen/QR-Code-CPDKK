@@ -1,7 +1,6 @@
 'use strict';
 const SmartPages = (() => {
     const root=document.getElementById('section-pages');
-    const tab=document.getElementById('nav-pages');
     let user, version=0;
     function node(tag,cls='',text) {
         const n=document.createElement(tag);
@@ -18,7 +17,6 @@ const SmartPages = (() => {
     function reset(account) {
         version++;
         user=account;
-        tab.hidden=!account?.token;
         root.replaceChildren();
     }
     function item(row) {
@@ -170,6 +168,5 @@ const SmartPages = (() => {
         };
         root.scrollIntoView({block:'start'});
     }
-    tab.onclick=()=>{ if (user?.token) { switchTab('pages'); list(); } };
-    return {reset,edit};
+    return {reset,edit,list};
 })();

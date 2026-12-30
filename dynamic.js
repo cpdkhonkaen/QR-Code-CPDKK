@@ -328,7 +328,6 @@ const DynamicQR = (() => {
             drawLinks();
         } catch { if (version===linkSequence) shortList.textContent='โหลดไม่ได้ กรุณาเข้าสู่ระบบใหม่'; }
     }
-    el('nav-short').onclick = () => { if (account?.token) { switchTab('short'); load(true); } };
     el('short-refresh').onclick = () => load(true);
     formShort.onsubmit = async event => {
         event.preventDefault();

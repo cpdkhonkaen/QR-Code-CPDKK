@@ -132,7 +132,7 @@ const Workspace = (() => {
     window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;});
     el('install-app').onclick=async()=>{
         if (install) { const p=install;install=null;await p.prompt();return; }
-        Swal.fire('ติดตั้ง QR CPDKK','iPhone หรือ iPad เปิดใน Safari แล้วกดแชร์ → เพิ่มไปยังหน้าจอโฮม ส่วน Chrome หรือ Edge กดเมนู → ติดตั้งแอปหรือเพิ่มในหน้าจอหลัก หากติดตั้งแล้วให้เปิดจากไอคอนแอป','info');
+        Swal.fire('ติดตั้ง CPDKK Smart Tools','iPhone หรือ iPad เปิดใน Safari แล้วกดแชร์ → เพิ่มไปยังหน้าจอโฮม ส่วน Chrome หรือ Edge กดเมนู → ติดตั้งแอปหรือเพิ่มในหน้าจอหลัก หากติดตั้งแล้วให้เปิดจากไอคอนแอป','info');
     };
     return {safe,csv,all,rpc,maintain,image,bucket};
 })();
